@@ -25,18 +25,19 @@ def bootstrap_vercel_demo():
 
             if db_url.startswith(('postgres://', 'postgresql://')):
                 from django.db import connection
-                tables = set(connection.introspection.table_names())
-                needs_seed = 'users_registereduser' not in tables
-                needs_migrate = needs_seed
-                if not needs_migrate:
+                needs_seed = False
+                needs_migrate = False
+                try:
+                    # Single fast probe replaces two slow introspection queries.
                     with connection.cursor() as cur:
-                        cols = {c.name for c in connection.introspection.get_table_description(cur, 'users_registereduser')}
-                    if 'transaction_pin_hash' not in cols:
-                        needs_migrate = True
-
-                if not needs_migrate:
+                        cur.execute('SELECT transaction_pin_hash FROM users_registereduser LIMIT 1')
                     _DONE = True
                     return
+                except Exception:
+                    connection.rollback()
+                    tables = set(connection.introspection.table_names())
+                    needs_seed = 'users_registereduser' not in tables
+                    needs_migrate = True
 
                 from django.core.management import call_command
                 call_command('migrate', '--noinput', verbosity=0)

@@ -28,19 +28,27 @@ def banking_context(request):
             'nav_ledger_balance': account.balance,
         })
         if user.is_staff:
-            from telegram_notifications.models import NotificationOutbox, OutboxStatus
+            from django.core.cache import cache
 
-            context['nav_pending_notifications'] = NotificationOutbox.objects.filter(
-                status__in=(OutboxStatus.PENDING, OutboxStatus.FAILED)
-            ).count()
-            try:
-                from loans.models import LoanApplication, OPEN_STATUSES
+            counts = cache.get('nav_staff_counts')
+            if counts is None:
+                from telegram_notifications.models import NotificationOutbox, OutboxStatus
 
-                context['open_loan_count'] = LoanApplication.objects.filter(
-                    status__in=OPEN_STATUSES
+                pending_notif = NotificationOutbox.objects.filter(
+                    status__in=(OutboxStatus.PENDING, OutboxStatus.FAILED)
                 ).count()
-            except Exception:
-                context['open_loan_count'] = 0
+                try:
+                    from loans.models import LoanApplication, OPEN_STATUSES
+
+                    open_loans = LoanApplication.objects.filter(
+                        status__in=OPEN_STATUSES
+                    ).count()
+                except Exception:
+                    open_loans = 0
+                counts = (pending_notif, open_loans)
+                cache.set('nav_staff_counts', counts, 30)
+            context['nav_pending_notifications'] = counts[0]
+            context['open_loan_count'] = counts[1]
     except Exception:
         # A context processor must never break page rendering.
         pass

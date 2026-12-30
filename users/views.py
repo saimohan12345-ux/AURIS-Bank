@@ -122,7 +122,6 @@ def home(request):
 
     context = {
         'user_account': user_account,
-        'customer_count': RegisteredUser.objects.filter(is_active=True).count(),
     }
     return render(request, 'home.html', context)
 

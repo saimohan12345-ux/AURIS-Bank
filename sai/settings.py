@@ -106,7 +106,7 @@ TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
+        'APP_DIRS': DEBUG and not IS_VERCEL,
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.request',
@@ -115,6 +115,14 @@ TEMPLATES = [
                 'banking.context_processors.banking_context',
                 'voice_assistant.context_processors.assistant_language',
             ],
+            **({
+                'loaders': [
+                    ('django.template.loaders.cached.Loader', [
+                        'django.template.loaders.filesystem.Loader',
+                        'django.template.loaders.app_directories.Loader',
+                    ]),
+                ],
+            } if (not DEBUG or IS_VERCEL) else {}),
         },
     },
 ]
@@ -143,7 +151,8 @@ if DATABASE_URL.startswith(('postgres://', 'postgresql://')):
             'PASSWORD': parsed.password or '',
             'HOST': parsed.hostname or 'localhost',
             'PORT': str(parsed.port or 5432),
-            'CONN_MAX_AGE': 0 if IS_VERCEL else 60,
+            'CONN_MAX_AGE': 60,
+            'CONN_HEALTH_CHECKS': True,
             'OPTIONS': pg_options,
         }
     }
@@ -222,6 +231,7 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 WHITENOISE_USE_FINDERS = True
+WHITENOISE_MAX_AGE = 86400 if (IS_VERCEL or not DEBUG) else 0
 MEDIA_ROOT = Path('/tmp/media') if IS_VERCEL else (BASE_DIR / 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
