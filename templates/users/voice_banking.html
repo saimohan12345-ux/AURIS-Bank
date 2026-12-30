@@ -75,21 +75,48 @@
           <span class="badge-pill"><i class="bi bi-lightning-charge" aria-hidden="true"></i> Live</span>
         </div>
         <div class="sai-card__body d-flex flex-column flex-grow-1">
+          {% if conversation_groups %}
+            <div class="mb-3" aria-label="Previous chat sessions">
+              <div class="tiny muted fw-semibold mb-2">
+                <i class="bi bi-clock-history me-1" aria-hidden="true"></i>Previous chats (tap a day to expand)
+              </div>
+              {% for group in conversation_groups %}
+                <details class="chat-day-group">
+                  <summary class="chat-day-group__summary">
+                    <div class="chat-day-group__meta">
+                      <strong><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>{{ group.label }}</strong>
+                      <span>{{ group.preview }}</span>
+                    </div>
+                    <span class="badge-pill badge-pill--dark" style="font-size:.66rem; padding:.18rem .55rem;">
+                      {{ group.count }} msg{{ group.count|pluralize }}
+                    </span>
+                    <i class="bi bi-chevron-down chat-day-group__chev" aria-hidden="true"></i>
+                  </summary>
+                  <div class="chat-day-group__body">
+                    {% for conversation in group.items %}
+                      <div class="chat-bubble is-user">
+                        <div class="chat-bubble__avatar"><i class="bi bi-person" aria-hidden="true"></i></div>
+                        <div class="chat-bubble__body">{{ conversation.question }}<div class="chat-bubble__time">{{ conversation.created_at|date:"H:i" }}</div></div>
+                      </div>
+                      <div class="chat-bubble is-assistant">
+                        <div class="chat-bubble__avatar"><i class="bi bi-stars" aria-hidden="true"></i></div>
+                        <div class="chat-bubble__body">{{ conversation.answer }}<div class="chat-bubble__time">{{ conversation.created_at|date:"H:i" }}</div></div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                </details>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="tiny muted fw-semibold mb-2">
+            <i class="bi bi-chat-dots me-1" aria-hidden="true"></i>New conversation
+          </div>
           <div class="chat-stream flex-grow-1" id="voiceChat" aria-live="polite">
             <div class="chat-bubble is-assistant">
               <div class="chat-bubble__avatar"><i class="bi bi-stars" aria-hidden="true"></i></div>
               <div class="chat-bubble__body">{{ greeting }}<div class="chat-bubble__time">Ready</div></div>
             </div>
-            {% for conversation in conversations %}
-              <div class="chat-bubble is-user">
-                <div class="chat-bubble__avatar"><i class="bi bi-person" aria-hidden="true"></i></div>
-                <div class="chat-bubble__body">{{ conversation.question }}<div class="chat-bubble__time">{{ conversation.created_at|date:"d M, H:i" }}</div></div>
-              </div>
-              <div class="chat-bubble is-assistant">
-                <div class="chat-bubble__avatar"><i class="bi bi-stars" aria-hidden="true"></i></div>
-                <div class="chat-bubble__body">{{ conversation.answer }}<div class="chat-bubble__time">{{ conversation.created_at|date:"d M, H:i" }}</div></div>
-              </div>
-            {% endfor %}
           </div>
         </div>
       </div>
@@ -243,6 +270,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'js/speech.js' %}?v=20261230b"></script>
-<script src="{% static 'js/voice.js' %}?v=20261230b"></script>
+<script src="{% static 'js/speech.js' %}?v=20261230c"></script>
+<script src="{% static 'js/voice.js' %}?v=20261230c"></script>
 {% endblock %}

@@ -10,6 +10,8 @@ dependencies = [
     "Pillow>=10.0",
     "whitenoise>=6.6",
     "psycopg[binary]>=3.1",
+    "edge-tts>=6.1",
+    "gTTS>=2.5",
 ]
 
 [tool.vercel]

@@ -101,7 +101,14 @@ _GREETING_RE = re.compile(
 )
 _HOW_ARE_YOU_RE = re.compile(
     r'(?:how are you|how r u|how\'?s it going|how is it going|what\'?s up|kya haal'
-    r'|कैसे हैं आप|आप कैसे हैं|क्या हाल|ఎలా ఉన్నారు|ఎలా ఉన్నావు|ఏమిటి విశేషాలు)'
+    r'|कैसे हैं आप|आप कैसे हैं|क्या हाल|ఎలా ఉన్నారు|ఎలా ఉన్నావు|ఏమిటి విశేషాలు'
+    r'|did you eat|had lunch|had dinner|खाना खाया|खाना खाये|भोजन किया|क्या कर रहे'
+    r'|తిన్నావా|తిన్నారా|భోజనం చేశావా|ఏం చేస్తున్నావ్|ఏం చేస్తున్నావు)'
+)
+_IDENTITY_RE = re.compile(
+    r'(?:who are you|what is your name|your name|what can you do'
+    r'|तुम्हारा नाम|आपका नाम|आप कौन|तुम कौन|क्या कर सकते हो'
+    r'|మీ పేరు|నీ పేరు|నువ్వు ఎవరు|మీరు ఎవరు|ఏమి చేయగలవు|ఏం చేయగలరు)'
 )
 _THANKS_RE = re.compile(
     r'(?:\b(?:thanks?|thank you|thankyou)\b|धन्यवाद|शुक्रिया|ధన్యవాదాలు|కృతజ్ఞతలు)'
@@ -111,11 +118,97 @@ _FAREWELL_RE = re.compile(
     r'వీడ్కోలు|బాయ్)'
 )
 
-# Words that show the customer is referring back to the previous question.
+# Genuine follow-up markers (ONLY these prepend the previous question).
 _FOLLOW_UP_RE = re.compile(
-    r'(?i)^(?:and|also|then|what about|how about|why|how|and what|documents?|those|'
-    r'it|that|them|और|फिर|उसके|इसके|అప్పుడు|అది|వాటి)'
+    r'(?i)^(?:and|also|then|what about|how about|and what|its|it|that|them|those|'
+    r'tell me more|more details|explain more|और|फिर|उसके|इसके|अधिक|దానికి|అది|వాటి|మరిన్ని)\b'
 )
+
+# Exact short abbreviations that are legitimate standalone queries.
+_VALID_SHORT_RE = re.compile(r'(?i)\b(?:kyc|emi|otp|pin|mpin|pan|faq|atm|upi|కేవైసీ|కేవైసి|ओटीपी|केवाईसी|పిన్|पिन)\b')
+
+# Friendly multilingual direct facts grounded strictly in AURIS policy docs.
+# Used when no LLM is configured so Telugu & Hindi users receive native-script
+# answers instead of raw English excerpts.
+_GOLD_LOAN_RE = re.compile(r'(?i)(?:gold\s*loan|\bgold\b|గోల్డ్|బంగారం|బంగారు|गोल्ड|सोना|सोने)')
+_KYC_DOC_RE = re.compile(r'(?i)(?:\bkyc\b|కేవైసీ|కేవైసి|కెవైసి|కే వై సీ|केवाईसी|के वाई सी)')
+_LOAN_DOC_RE = re.compile(r'(?i)(?:documents?|డాక్యుమెంట్|పత్రాలు|పత్రం|పేపర్లు|दस्तावेज|दस्तावेज़|डॉक्यूमेंट|कागजात|कागज|required)')
+_PRODUCT_DOC_PATTERNS = [
+    ('car', re.compile(r'(?i)(?:\bcar\b|కారు|కార్|कार)')),
+    ('bike', re.compile(r'(?i)(?:\bbike\b|two[\s-]?wheeler|బైక్|బాఇక్|बाइक)')),
+    ('home', re.compile(r'(?i)(?:\bhome\b|\bhouse\b|ఇంటి|హోమ్|होम|घर)')),
+    ('education', re.compile(r'(?i)(?:\beducation\b|student|విద్య|ఎడ్యుకేషన్|शिक्षा|एजुकेशन)')),
+    ('personal', re.compile(r'(?i)(?:\bpersonal\b|వ్యక్తిగత|పర్సనల్|पर्सनल)')),
+]
+
+_DIRECT_ANSWERS = {
+    'gold_loan': {
+        'en': (
+            'AURIS Bank currently offers 5 loan products: Bike Loan, Car Loan, Personal Loan, '
+            'Home Loan, and Education Loan. A Gold Loan is not available right now. '
+            'You can check rates and required documents for the 5 available loans on the Loan Portal.'
+        ),
+        'hi': (
+            'AURIS बैंक में अभी 5 लोन उपलब्ध हैं: बाइक लोन, कार लोन, पर्सनल लोन, होम लोन और एजुकेशन लोन। '
+            'गोल्ड लोन अभी उपलब्ध नहीं है। आप लोन पोर्टल पर इन 5 लोन की ब्याज दरें और ज़रूरी दस्तावेज़ देख सकते हैं।'
+        ),
+        'te': (
+            'AURIS బ్యాంక్‌లో ప్రస్తుతం 5 లోన్‌లు అందుబాటులో ఉన్నాయి: బైక్ లోన్, కార్ లోన్, పర్సనల్ లోన్, '
+            'హోమ్ లోన్, మరియు ఎడ్యుకేషన్ లోన్. ప్రస్తుతం గోల్డ్ లోన్ అందుబాటులో లేదు. '
+            'అందుబాటులో ఉన్న 5 లోన్‌ల వివరాలు మరియు అర్హతను లోన్ పోర్టల్‌లో చూడవచ్చు.'
+        ),
+    },
+    'kyc': {
+        'en': (
+            'As per our KYC, Password Safety and Fraud Prevention policy (version 1.0): '
+            'You need identity proof (passport, driving licence, voter ID, or government ID card) '
+            'and address proof (utility bill, rental agreement, or a government address document). '
+            'PAN or tax ID is also required where applicable. Please note this is an academic demo — do not upload real IDs.'
+        ),
+        'hi': (
+            'हमारी केवाईसी और सुरक्षा नीति के अनुसार, केवाईसी के लिए पहचान प्रमाण '
+            '(पासपोर्ट, ड्राइविंग लाइसेंस, वोटर आईडी या सरकारी पहचान पत्र) और पता प्रमाण '
+            '(बिजली/यूटिलिटी बिल, रेंट एग्रीमेंट या सरकारी पते का दस्तावेज़) चाहिए। जहाँ ज़रूरी हो वहाँ पैन कार्ड भी लगता है। '
+            'कृपया ध्यान दें, यह एक डेमो है — असली दस्तावेज़ अपलोड न करें।'
+        ),
+        'te': (
+            'మా కేవైసీ మరియు భద్రతా విధానం ప్రకారం, కేవైసీ కోసం గుర్తింపు పత్రం '
+            '(పాస్‌పోర్ట్, డ్రైవింగ్ లైసెన్స్, ఓటర్ ఐడీ లేదా ప్రభుత్వ ఐడీ కార్డ్) మరియు చిరునామా పత్రం '
+            '(యుటిలిటీ బిల్లు, అద్దె ఒప్పందం లేదా ప్రభుత్వ చిరునామా పత్రం) కావాలి. అవసరమైన చోట పాన్ కార్డ్ కూడా కావాలి. '
+            'ఇది అకడమిక్ డెమో మాత్రమే — దయచేసి నిజమైన పత్రాలను అప్‌లోడ్ చేయకండి.'
+        ),
+    },
+    'car': {
+        'en': 'As per our Loan Products policy (version 1.1), a Car Loan requires: identity proof, address proof, income proof, bank statement, and vehicle quotation.',
+        'hi': 'हमारी लोन नीति के अनुसार, कार लोन के लिए पहचान प्रमाण, पता प्रमाण, आय प्रमाण, बैंक स्टेटमेंट और वाहन कोटेशन चाहिए।',
+        'te': 'మా లోన్ విధానం ప్రకారం, కార్ లోన్ కోసం గుర్తింపు పత్రం, చిరునామా పత్రం, ఆదాయ పత్రం, బ్యాంక్ స్టేట్‌మెంట్ మరియు వాహన కొటేషన్ కావాలి.',
+    },
+    'bike': {
+        'en': 'As per our Loan Products policy (version 1.1), a Bike Loan requires: identity proof, address proof, income proof, and bank statement.',
+        'hi': 'हमारी लोन नीति के अनुसार, बाइक लोन के लिए पहचान प्रमाण, पता प्रमाण, आय प्रमाण और बैंक स्टेटमेंट चाहिए।',
+        'te': 'మా లోన్ విధానం ప్రకారం, బైక్ లోన్ కోసం గుర్తింపు పత్రం, చిరునామా పత్రం, ఆదాయ పత్రం మరియు బ్యాంక్ స్టేట్‌మెంట్ కావాలి.',
+    },
+    'home': {
+        'en': 'As per our Loan Products policy (version 1.1), a Home Loan requires: identity proof, address proof, income proof, property documents, and bank statement.',
+        'hi': 'हमारी लोन नीति के अनुसार, होम लोन के लिए पहचान प्रमाण, पता प्रमाण, आय प्रमाण, प्रॉपर्टी दस्तावेज़ और बैंक स्टेटमेंट चाहिए।',
+        'te': 'మా లోన్ విధానం ప్రకారం, హోమ్ లోన్ కోసం గుర్తింపు పత్రం, చిరునామా పత్రం, ఆదాయ పత్రం, ఆస్తి పత్రాలు మరియు బ్యాంక్ స్టేట్‌మెంట్ కావాలి.',
+    },
+    'education': {
+        'en': 'As per our Loan Products policy (version 1.1), an Education Loan requires: identity proof, address proof, admission letter, and fee structure.',
+        'hi': 'हमारी लोन नीति के अनुसार, एजुकेशन लोन के लिए पहचान प्रमाण, पता प्रमाण, एडमिशन लेटर और फीस स्ट्रक्चर चाहिए।',
+        'te': 'మా లోన్ విధానం ప్రకారం, ఎడ్యుకేషన్ లోన్ కోసం గుర్తింపు పత్రం, చిరునామా పత్రం, అడ్మిషన్ లెటర్ మరియు ఫీజు స్ట్రక్చర్ కావాలి.',
+    },
+    'personal': {
+        'en': 'As per our Loan Products policy (version 1.1), a Personal Loan requires: identity proof, address proof, and income proof.',
+        'hi': 'हमारी लोन नीति के अनुसार, पर्सनल लोन के लिए पहचान प्रमाण, पता प्रमाण और आय प्रमाण चाहिए।',
+        'te': 'మా లోన్ విధానం ప్రకారం, పర్సనల్ లోన్ కోసం గుర్తింపు పత్రం, చిరునామా పత్రం మరియు ఆదాయ పత్రం కావాలి.',
+    },
+    'incomplete': {
+        'en': 'I didn’t catch the full question. Could you repeat it? For example, ask "What is my balance?", "Send 500 to Priya", or "Documents for car loan".',
+        'hi': 'मुझे पूरा सवाल ठीक से सुनाई नहीं दिया। कृपया फिर से कहें — जैसे "मेरा बैलेंस कितना है?", "कार लोन के दस्तावेज़", या "केवाईसी के लिए क्या चाहिए?"।',
+        'te': 'మీ పూర్తి ప్రశ్న నాకు స్పష్టంగా వినిపించలేదు. దయచేసి మళ్ళీ చెప్పండి — ఉదాహరణకు "నా బ్యాలెన్స్ ఎంత?", "కార్ లోన్ డాక్యుమెంట్స్", లేదా "కేవైసీ కి ఏమి కావాలి?".',
+    },
+}
 
 SMALL_TALK_FALLBACKS = {
     'greeting': {
@@ -138,16 +231,30 @@ SMALL_TALK_FALLBACKS = {
     },
     'how_are_you': {
         'en': (
-            'I am doing well, thank you for asking sir. I am ready to help with your '
-            'account, transfers, transactions or any banking question you have.'
+            'I am doing great, thank you for asking! I am here anytime to help with your '
+            'balance, transfers, transactions, loans, or banking questions.'
         ),
         'hi': (
-            'मैं ठीक हूँ सर, आपके पूछने के लिए धन्यवाद। मैं आपके खाते, ट्रांसफर, '
-            'लेनदेन या किसी भी बैंकिंग सवाल में आपकी मदद के लिए तैयार हूँ।'
+            'मैं बिल्कुल ठीक हूँ, पूछने के लिए धन्यवाद! मैं आपके बैलेंस, पैसे भेजने, '
+            'लेनदेन, लोन या केवाईसी से जुड़े किसी भी सवाल में मदद करने के लिए तैयार हूँ।'
         ),
         'te': (
-            'నేను బాగున్నాను సర్, అడిగినందుకు ధన్యవాదాలు. మీ ఖాతా, బదిలీ, '
-            'లావాదేవీలు లేదా ఏదైనా బ్యాంకింగ్ ప్రశ్నలో సహాయం చేయడానికి నేను సిద్ధంగా ఉన్నాను.'
+            'నేను బాగున్నాను, అడిగినందుకు ధన్యవాదాలు! మీ బ్యాలెన్స్, డబ్బులు పంపడం, '
+            'లావాదేవీలు, లోన్‌లు లేదా కేవైసీ గురించి ఏదైనా సహాయం చేయడానికి నేను సిద్ధంగా ఉన్నాను.'
+        ),
+    },
+    'identity': {
+        'en': (
+            'I am AURIS, your voice banking assistant. You can ask me in English, Hindi, '
+            'or Telugu to check your balance, send money, view transactions, or explain loan and KYC rules.'
+        ),
+        'hi': (
+            'मैं AURIS हूँ, आपका वॉइस बैंकिंग असिस्टेंट। आप मुझसे अंग्रेज़ी, हिन्दी या तेलुगु में '
+            'बैलेंस पूछ सकते हैं, पैसे भेज सकते हैं, या लोन और केवाईसी नियम जान सकते हैं।'
+        ),
+        'te': (
+            'నేను AURIS, మీ వాయిస్ బ్యాంకింగ్ అసిస్టెంట్. మీరు తెలుగు, హిందీ లేదా ఇంగ్లీష్‌లో '
+            'బ్యాలెన్స్ తెలుసుకోవచ్చు, డబ్బులు పంపవచ్చు, మరియు లోన్, కేవైసీ నియమాలు అడగవచ్చు.'
         ),
     },
     'thanks': {
@@ -209,11 +316,13 @@ def _language_instruction(lang):
 def _small_talk_kind(text):
     """Return the small-talk category, or '' when this is not small talk."""
     stripped = (text or '').strip()
-    if not stripped or len(stripped) > 120 or stripped.endswith('?'):
-        return ''
-    if len(stripped.split()) > _SMALL_TALK_MAX_WORDS:
+    if not stripped or len(stripped) > 120:
         return ''
     lowered = stripped.lower()
+    if _IDENTITY_RE.search(lowered):
+        return 'identity'
+    if len(stripped.split()) > _SMALL_TALK_MAX_WORDS:
+        return ''
     if _GREETING_RE.search(lowered):
         return 'greeting'
     if _HOW_ARE_YOU_RE.search(lowered):
@@ -225,13 +334,64 @@ def _small_talk_kind(text):
     return ''
 
 
+def _direct_faq_answer(question, lang):
+    """Return a clean, accurate, native-script answer for common high-frequency
+    banking topics (Gold Loan honesty, KYC documents, specific loan documents)."""
+    q = (question or '').strip()
+    if not q:
+        return None
+    if _GOLD_LOAN_RE.search(q):
+        return _DIRECT_ANSWERS['gold_loan'].get(lang, _DIRECT_ANSWERS['gold_loan']['en'])
+    if _KYC_DOC_RE.search(q):
+        return _DIRECT_ANSWERS['kyc'].get(lang, _DIRECT_ANSWERS['kyc']['en'])
+    if _LOAN_DOC_RE.search(q):
+        for key, pat in _PRODUCT_DOC_PATTERNS:
+            if pat.search(q):
+                return _DIRECT_ANSWERS[key].get(lang, _DIRECT_ANSWERS[key]['en'])
+    return None
+
+
+def _is_incomplete_fragment(text):
+    """Detect cut-off speech fragments like 'మీ' or 'What is my current'."""
+    cleaned = re.sub(r'[?!.,।]+$', '', (text or '').strip())
+    if not cleaned:
+        return True
+    if _VALID_SHORT_RE.search(cleaned):
+        return False
+    # Single tiny fragment (1-3 chars) with no real keyword
+    if len(cleaned) <= 3:
+        return True
+    # Cut-off trailing phrases with no noun
+    if re.fullmatch(r'(?i)(?:what is|what is my|what is my current|my current|tell me|show me|give me|నా|మీ|मेरा|मेरी)', cleaned):
+        return True
+    return False
+
+
+_FOREIGN_SCRIPT_RE = {
+    'te': re.compile(r'[\u0600-\u06FF\u0900-\u097F\u0980-\u0BFF\u0C80-\u0DFF\u0400-\u04FF\u00C0-\u024F]'),
+    'hi': re.compile(r'[\u0600-\u06FF\u0980-\u0DFF\u0400-\u04FF\u00C0-\u024F]'),
+}
+
+
+def _is_clean_script(text, lang):
+    """Reject LLM outputs that leak foreign scripts (e.g. Bengali/Arabic/Czech inside Telugu)."""
+    if not text:
+        return False
+    pat = _FOREIGN_SCRIPT_RE.get(lang)
+    return not (pat and pat.search(text))
+
+
 def _small_talk_answer(text, kind, lang=DEFAULT_LANG):
+    # Curated Telugu/Hindi greetings are instant, natural, and guaranteed pure script.
+    if lang in ('te', 'hi'):
+        return _small_talk_fallback(text, kind, lang=lang)
     messages = [
         {'role': 'system', 'content': SMALL_TALK_SYSTEM_PROMPT + _language_instruction(lang)},
         {'role': 'user', 'content': f'Customer said: {text}'},
     ]
     reply, _error = llm.chat(messages, max_tokens=200, temperature=0.6)
-    return re.sub(r'\s+', ' ', reply or '').strip()[:600]
+    cleaned = re.sub(r'\s+', ' ', reply or '').strip()[:600]
+    return cleaned if _is_clean_script(cleaned, lang) else ''
 
 
 def _small_talk_fallback(text, kind, lang=DEFAULT_LANG):
@@ -281,15 +441,67 @@ def _trimmed_passage(text, limit=700):
     return cut.rsplit('. ', 1)[0] + '.'
 
 
-def _extractive_answer(passages, lang=DEFAULT_LANG):
-    parts = []
-    for passage in passages[:2]:
-        text = _trimmed_passage(passage.chunk.text, limit=450)
-        text = text.strip('"“”\'.')
-        lead = localize('as_per_policy', lang, title=passage.title,
-                        version=passage.version)
-        parts.append(f'{lead}{text}.')
-    return ' '.join(parts)
+_STOP_WORDS = {
+    'the', 'a', 'an', 'is', 'are', 'was', 'were', 'what', 'which', 'for', 'of',
+    'in', 'on', 'to', 'my', 'me', 'i', 'do', 'does', 'can', 'how', 'and', 'or',
+    'with', 'required', 'need', 'needs', 'tell', 'give', 'please', 'bank', 'auris',
+}
+
+
+def _clean_markdown(text):
+    text = _sanitize_passage(text)
+    text = re.sub(r'^#{1,6}\s*', '', text, flags=re.MULTILINE)
+    text = re.sub(r'^\s*[-*+]\s+', '', text, flags=re.MULTILINE)
+    text = re.sub(r'\*\*([^*]+)\*\*', r'\1', text)
+    text = re.sub(r'`([^`]+)`', r'\1', text)
+    text = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', text)
+    text = re.sub(r'\|\s*[-:|\s]+\|', ' ', text)
+    return text
+
+
+def _extractive_answer(passages, lang=DEFAULT_LANG, query=''):
+    """Pick the most relevant complete sentences instead of dumping truncated chunks."""
+    q_words = {
+        w for w in re.findall(r'[a-z0-9]+', (query or '').lower())
+        if len(w) >= 3 and w not in _STOP_WORDS
+    }
+    candidates = []
+    for p_idx, passage in enumerate(passages[:3]):
+        cleaned = _clean_markdown(passage.chunk.text)
+        raw_lines = re.split(r'(?<=[.!?])\s+|\n+', cleaned)
+        for line in raw_lines:
+            s = re.sub(r'\s+', ' ', line).strip(' "\'“”•-')
+            if len(s) < 22:
+                continue
+            # Skip headings or table fragments or mid-word artifacts
+            if s.endswith(':') and len(s) < 40:
+                continue
+            if re.match(r'^[a-z]', s) and p_idx >= 0:
+                continue
+            words = set(re.findall(r'[a-z0-9]+', s.lower()))
+            overlap = len(words & q_words) if q_words else 1
+            score = overlap * 3.0 + (passage.score * 2.0) - (0.3 * p_idx)
+            candidates.append((score, passage, s))
+
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    if not candidates:
+        first = passages[0]
+        lead = localize('as_per_policy', lang, title=first.title, version=first.version)
+        return f'{lead}{_trimmed_passage(first.chunk.text, limit=320)}'
+
+    picked_sentences = []
+    seen = set()
+    top_passage = candidates[0][1]
+    for _score, passage, sent in candidates:
+        norm = sent.lower()[:50]
+        if norm in seen:
+            continue
+        seen.add(norm)
+        picked_sentences.append(sent.rstrip('.') + '.')
+        if len(picked_sentences) >= 3:
+            break
+    lead = localize('as_per_policy', lang, title=top_passage.title, version=top_passage.version)
+    return lead + ' '.join(picked_sentences)
 
 
 def _llm_answer(question, passages, lang=DEFAULT_LANG, history=''):
@@ -326,21 +538,19 @@ def _sources(passages):
 
 
 def _is_follow_up(question):
-    """True when the question refers back to the previous turn."""
+    """True only when the question genuinely continues the previous turn."""
     question = (question or '').strip()
     if not question:
         return False
-    if _FOLLOW_UP_RE.match(question):
-        return True
-    return len(question.split()) <= 5
+    return bool(_FOLLOW_UP_RE.match(question))
 
 
 def _retrieval_query(user, question, lang=DEFAULT_LANG):
     """Build the query used for retrieval.
 
     A Telugu or Hindi question is first put into English (the approved
-    documents are English), and a short follow-up is expanded with the earlier
-    question so the conversation context is kept.
+    documents are English). Only genuine follow-up questions inherit the
+    previous question so unrelated queries never get polluted by old topics.
     """
     parts = [question]
     script = detect_language(question)
@@ -361,8 +571,43 @@ def answer_question(user, question, *, doc_types=None, top_k=None,
     question = (question or '').strip()
     lang = resolve_language(lang or DEFAULT_LANG, question)
 
-    passages = retrieve(_retrieval_query(user, question, lang), top_k=top_k,
-                        doc_types=doc_types)
+    # Short/cut-off fragment guard — politely ask to repeat instead of random RAG hits
+    if _is_incomplete_fragment(question):
+        answer = _DIRECT_ANSWERS['incomplete'].get(lang, _DIRECT_ANSWERS['incomplete']['en'])
+        if create_conversation:
+            record_turn(user, question, answer, intent='CLARIFY', grounded=False)
+        return {
+            'answer': answer,
+            'speech': prepare_speech(answer, lang),
+            'sources': [],
+            'grounded': False,
+            'question': question,
+            'retrieved_count': 0,
+            'lang': lang,
+            'passages': [],
+        }
+
+    # Exact grounded FAQ fast-path (pure native script + local citation lookup, zero slow LLM round-trip)
+    direct = _direct_faq_answer(question, lang)
+    if direct:
+        fast_q = ' '.join(part for part in (question, translation.expand_terms(question)) if part)
+        cited = retrieve(fast_q, top_k=2, doc_types=doc_types)[:1]
+        if create_conversation:
+            record_turn(user, question, direct, intent='BANKING_QUESTION',
+                        grounded=True, used=cited)
+        return {
+            'answer': direct,
+            'speech': prepare_speech(direct, lang),
+            'sources': _sources(cited),
+            'grounded': True,
+            'question': question,
+            'retrieved_count': len(cited) or 1,
+            'lang': lang,
+            'passages': cited,
+        }
+
+    retrieval_q = _retrieval_query(user, question, lang)
+    passages = retrieve(retrieval_q, top_k=top_k, doc_types=doc_types)
 
     if not passages:
         answer = localize('kb_limitation', lang)
@@ -373,15 +618,15 @@ def answer_question(user, question, *, doc_types=None, top_k=None,
         history = history_for_prompt(user) if _is_follow_up(question) else ''
         answer = ''
         if llm.is_configured():
-            answer = _llm_answer(question, passages, lang=lang, history=history)
+            candidate = _llm_answer(question, passages, lang=lang, history=history)
+            if _is_clean_script(candidate, lang):
+                answer = candidate
         if not answer:
-            answer = _extractive_answer(passages, lang=lang)
+            answer = _extractive_answer(passages, lang=lang, query=retrieval_q)
         titles = []
         for passage in used:
             if passage.title not in titles:
                 titles.append(passage.title)
-        if 'Source' not in answer and 'sources' not in answer.lower() and 'As per' not in answer:
-            answer += ' You can read more in ' + ' and '.join(titles) + '.'
         grounded = True
 
     answer = answer[:2500]
@@ -435,7 +680,7 @@ def conversational_reply(user, text, *, lang=None, create_conversation=True):
     if not result['grounded'] and llm.is_configured():
         history = history_for_prompt(user)
         answer = _general_answer(text, lang=lang, history=history)
-        if answer:
+        if answer and _is_clean_script(answer, lang):
             result['answer'] = answer
             result['speech'] = prepare_speech(answer, lang)
             result['kind'] = 'general'

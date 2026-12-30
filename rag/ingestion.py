@@ -56,6 +56,42 @@ def parse_document(path):
     }
 
 
+def _word_tail(text, max_chars):
+    """Return the last complete sentence (or word boundary tail) up to max_chars."""
+    text = (text or '').strip()
+    if not text or max_chars <= 0:
+        return ''
+    if len(text) <= max_chars:
+        return text
+    tail = text[-max_chars:]
+    # Prefer starting after a sentence or paragraph boundary.
+    for sep in ('\n\n', '. ', '\n', '; '):
+        idx = tail.find(sep)
+        if idx != -1 and idx + len(sep) < len(tail) - 12:
+            return tail[idx + len(sep):].strip()
+    # Otherwise snap forward to the next space so we NEVER slice a word in half.
+    space = tail.find(' ')
+    if space != -1 and space + 1 < len(tail):
+        return tail[space + 1:].strip()
+    return ''
+
+
+def _split_clean(text, size):
+    """Split an oversized paragraph on sentence/word boundaries."""
+    parts = []
+    remaining = text.strip()
+    while len(remaining) > size:
+        window = remaining[:size]
+        cut = max(window.rfind('. '), window.rfind('\n'), window.rfind(' '))
+        if cut < size // 3:
+            cut = size
+        parts.append(remaining[:cut + 1].strip())
+        remaining = remaining[cut + 1:].strip()
+    if remaining:
+        parts.append(remaining)
+    return parts
+
+
 def chunk_text(text, size=None, overlap=None):
     size = size or settings.RAG_CHUNK_CHARS
     overlap = overlap if overlap is not None else settings.RAG_CHUNK_OVERLAP
@@ -74,19 +110,21 @@ def chunk_text(text, size=None, overlap=None):
         else:
             if current:
                 chunks.append(current)
-            while len(paragraph) > size:
-                chunks.append(paragraph[:size])
-                paragraph = paragraph[size - overlap:]
-            current = paragraph
+            if len(paragraph) > size:
+                pieces = _split_clean(paragraph, size)
+                chunks.extend(pieces[:-1])
+                current = pieces[-1]
+            else:
+                current = paragraph
     if current:
         chunks.append(current)
 
-    # Add a little overlap between neighbouring chunks to preserve context.
+    # Add word/sentence-aligned overlap so passages never begin mid-word.
     if overlap and len(chunks) > 1:
         stitched = []
         for index, chunk in enumerate(chunks):
-            prefix = chunks[index - 1][-overlap:] if index else ''
-            stitched.append((prefix + ' ' + chunk).strip() if prefix else chunk)
+            prefix = _word_tail(chunks[index - 1], overlap) if index else ''
+            stitched.append((prefix + '\n\n' + chunk).strip() if prefix else chunk)
         chunks = stitched
     return chunks
 

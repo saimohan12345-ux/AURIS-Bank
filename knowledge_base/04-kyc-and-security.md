@@ -45,8 +45,7 @@ effective_date: 2025-05-20
 ## Email OTP security
 
 - OTP emails are single-use, expire in 5 minutes, and are bound to the active session.
-- By default, account numbers are masked (`XXXX1234`) and require Gmail OTP verification to reveal in full.
-  are shown.
+- By default, account numbers are masked (`XXXX1234`) and can be revealed with the eye toggle in Profile settings.
 - Customers may explicitly opt in to include balances. This is intended for
   the demonstration profile only.
 - Full account numbers, passwords, PINs, identity documents and complete

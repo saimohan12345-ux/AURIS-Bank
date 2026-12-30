@@ -57,10 +57,46 @@ def _safe_next(value, fallback='voice_banking'):
     return fallback
 
 
+def _group_conversations(conversations):
+    """Group conversations by local day so each day/topic shows as a collapsible dropdown."""
+    from collections import OrderedDict
+    from django.utils import timezone
+
+    today = timezone.localdate()
+    groups = OrderedDict()
+    for conv in conversations:
+        day = timezone.localtime(conv.created_at).date()
+        if day not in groups:
+            if day == today:
+                label = f'Today · {day.strftime("%d %b %Y")}'
+            elif (today - day).days == 1:
+                label = f'Yesterday · {day.strftime("%d %b %Y")}'
+            else:
+                label = day.strftime('%d %b %Y')
+            preview = (conv.question or conv.intent or 'Conversation').strip()
+            if len(preview) > 58:
+                preview = preview[:55].rstrip() + '…'
+            groups[day] = {
+                'date': day,
+                'label': label,
+                'is_today': day == today,
+                'preview': preview,
+                'intent_label': (conv.intent or 'Chat').replace('_', ' ').title(),
+                'items': [],
+            }
+        groups[day]['items'].append(conv)
+    result = []
+    for g in groups.values():
+        g['count'] = len(g['items'])
+        result.append(g)
+    return result
+
+
 @customer_required
 def voice_banking(request):
     account = banking_services.ensure_account(request.user)
     lang = _current_lang(request)
+    conversations = memory.page_history(request.user, limit=40)
     return render(request, 'users/voice_banking.html', {
         'account': account,
         'available_balance': banking_services.get_available_balance(request.user, account),
@@ -76,7 +112,8 @@ def voice_banking(request):
         'current_bcp47': bcp47(lang),
         'browser_stt_supported': browser_stt_supported(lang),
         'ui_strings': _ui_strings(lang),
-        'conversations': memory.page_history(request.user),
+        'conversations': conversations,
+        'conversation_groups': _group_conversations(conversations),
     })
 
 
