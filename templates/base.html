@@ -27,7 +27,7 @@
       <span class="brand-name">AURIS Bank<small>VOICE BANKING</small></span>
     </a>
 
-    <nav class="public-nav d-none d-md-flex" aria-label="Primary">
+    <nav class="public-nav d-none d-lg-flex" aria-label="Primary">
       <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">Home</a>
       <a href="{% url 'voice_banking' %}"><i class="bi bi-mic me-1" aria-hidden="true"></i>Voice assistant</a>
       <a href="{% url 'home' %}#portals">Portals</a>
