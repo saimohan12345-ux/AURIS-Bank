@@ -4,6 +4,17 @@
 {% block page_title %}Customer accounts{% endblock %}
 {% block page_subtitle %}Approve, deactivate and review registered customers{% endblock %}
 
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'admin_home' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Overview</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'admin_home' %}">Staff Console</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Customers</span>
+  </nav>
+</div>
+{% endblock %}
+
 {% block content %}
 <div class="page-head">
   <div>

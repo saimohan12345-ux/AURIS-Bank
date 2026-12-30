@@ -1,334 +1,363 @@
 {% extends 'admin/admin_base.html' %}
 {% load ui %}
-{% block title %}Administration · AURIS Bank{% endblock %}
-{% block page_title %}Administration overview{% endblock %}
-{% block page_subtitle %}Security, integrations, deposit operations and work waiting for review{% endblock %}
+{% block title %}Staff Console · AURIS Bank{% endblock %}
+{% block page_title %}Staff Console{% endblock %}
+{% block page_subtitle %}Overview, Deposit Desk, and Settings{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <div>
-    <span class="eyebrow">Control room</span>
-    <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
-    <p>Only staff accounts can reach this console. Every state-changing action is audited.</p>
-  </div>
-  <div class="page-head__actions">
-    <a href="#deposit-desk" class="btn btn-sai btn-sm"><i class="bi bi-bank2 me-1"></i> Deposit Desk</a>
-    <a href="{% url 'admin_dashboard' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-people me-1"></i> Customers</a>
-    <a href="{% url 'admin_loan_dashboard' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-cash-coin me-1"></i> Loan queue</a>
-  </div>
-</div>
-
-<div class="kpi-strip mb-4">
-  <div class="kpi">
-    <span>Pending approvals</span>
-    <strong>{{ pending_users }}</strong>
-    <a href="{% url 'admin_dashboard' %}?status=pending" class="tiny">Review accounts →</a>
-  </div>
-  <div class="kpi">
-    <span>Deposit requests</span>
-    <strong {% if pending_deposit_count > 0 %}style="color:#fbbf24;"{% endif %}>{{ pending_deposit_count }}</strong>
-    <a href="#deposit-desk" class="tiny">Review requests →</a>
-  </div>
-  <div class="kpi">
-    <span>Admin deposits</span>
-    <strong style="color:#34d399;">{{ total_deposit_sum|compact_inr }}</strong>
-    <span class="tiny muted">{{ total_deposit_count }} credit transactions</span>
-  </div>
-  <div class="kpi">
-    <span>Open loan queue</span>
-    <strong>{{ open_loan_count }}</strong>
-    <a href="{% url 'admin_loan_dashboard' %}" class="tiny">Loan queue →</a>
-  </div>
-  <div class="kpi">
-    <span>Email OTP (SMTP)</span>
-    <strong style="font-size:1.05rem;" class="mt-2">
-      {% if email_otp_configured %}
-        <span class="badge-status is-success">Connected</span>
-      {% else %}
-        <span class="badge-status is-danger">Not configured</span>
-      {% endif %}
-    </strong>
-    <span class="tiny muted">{{ email_host|default:"smtp.gmail.com" }}</span>
+<!-- Clean Focused Tabs (no giant scrolling page; synced with #deposit-desk / #settings hash) -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div class="ux-tabs" role="tablist" aria-label="Admin sections" data-ux-tabs="adminHome" data-ux-default="overview">
+    <button type="button" class="ux-tab is-active" role="tab" aria-selected="true" data-ux-tab="overview">
+      <i class="bi bi-speedometer2" aria-hidden="true"></i> Overview
+    </button>
+    <button type="button" class="ux-tab" role="tab" aria-selected="false" data-ux-tab="deposit-desk">
+      <i class="bi bi-cash-stack" aria-hidden="true"></i> Deposit Desk
+      {% if pending_deposit_count %}<span class="ux-tab__badge">{{ pending_deposit_count }}</span>{% endif %}
+    </button>
+    <button type="button" class="ux-tab" role="tab" aria-selected="false" data-ux-tab="settings">
+      <i class="bi bi-gear" aria-hidden="true"></i> Settings
+    </button>
   </div>
 </div>
 
-<!-- Bank Admin Money Deposit & Credit Desk -->
-<div class="sai-card mb-4" id="deposit-desk">
-  <div class="sai-card__head">
-    <div>
-      <h2><i class="bi bi-bank2 me-2 text-success"></i>Bank Admin Money Deposit &amp; Credit Desk</h2>
-      <p>Directly credit customer bank accounts and authorize pending customer deposit requests</p>
+<!-- TAB 1: OVERVIEW (4 balanced KPIs + Needs Attention list) -->
+<div data-ux-panel-group="adminHome" data-ux-panel="overview">
+  <div class="kpi-strip mb-4">
+    <div class="kpi">
+      <span>Pending deposits</span>
+      <strong>{{ pending_deposit_count }}</strong>
+      <a href="#deposit-desk" class="tiny">Open Deposit Desk →</a>
     </div>
-    {% if pending_deposit_count > 0 %}
-      <span class="badge-pill badge-pill--warning">
-        <i class="bi bi-clock-history me-1"></i> {{ pending_deposit_count }} Pending Request{{ pending_deposit_count|pluralize }}
-      </span>
-    {% else %}
-      <span class="badge-pill badge-pill--dark">All requests cleared</span>
-    {% endif %}
+    <div class="kpi">
+      <span>New accounts</span>
+      <strong>{{ pending_users }}</strong>
+      <a href="{% url 'admin_dashboard' %}?status=pending" class="tiny">Review accounts →</a>
+    </div>
+    <div class="kpi">
+      <span>Open loans</span>
+      <strong>{{ open_loan_count }}</strong>
+      <a href="{% url 'admin_loan_dashboard' %}" class="tiny">Open queue →</a>
+    </div>
+    <div class="kpi">
+      <span>Total deposits credited</span>
+      <strong style="color: var(--accent-strong);">{{ total_deposit_sum|compact_inr }}</strong>
+      <span class="tiny muted">{{ total_deposit_count }} credit{{ total_deposit_count|pluralize }}</span>
+    </div>
   </div>
 
-  <div class="sai-card__body">
-    <div class="row g-4">
-      <!-- Direct Deposit Form -->
-      <div class="col-lg-5">
-        <div class="p-3 rounded-3 h-100" style="background: var(--surface-2); border: 1px solid var(--line);">
-          <div class="d-flex align-items-center gap-2 mb-3">
-            <span class="icon-ring" style="width:36px; height:36px; font-size:0.95rem;">
-              <i class="bi bi-cash-stack" aria-hidden="true"></i>
-            </span>
-            <div>
-              <h3 class="h6 mb-0 fw-bold">Direct Account Deposit</h3>
-              <span class="tiny muted">Deposit funds directly into any customer account</span>
-            </div>
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="sai-card h-100">
+        <div class="sai-card__head">
+          <div>
+            <h2>Needs Attention</h2>
+            <p>Jump straight to pending approvals</p>
           </div>
-
-          <form method="post" action="{% url 'admin_home' %}">
-            {% csrf_token %}
-            <input type="hidden" name="form_type" value="add_amount">
-
-            <div class="mb-3">
-              <label class="form-label tiny text-uppercase fw-bold" for="depositCustomer">Customer Account <span class="text-danger">*</span></label>
-              <select class="form-select" id="depositCustomer" name="user_id" required>
-                <option value="">-- Select Customer Account --</option>
-                {% for customer in all_customers %}
-                  <option value="{{ customer.id }}">
-                    {{ customer.name }} ({{ customer.email }})
-                    {% with acc=customer.auth_user.accounts.first %}
-                      {% if acc %} — Acc: {{ acc.masked_number }} [Bal: {{ acc.balance|inr }}]{% endif %}
-                    {% endwith %}
-                  </option>
-                {% endfor %}
-              </select>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label tiny text-uppercase fw-bold" for="directDepositAmount">Deposit Amount (₹) <span class="text-danger">*</span></label>
-              <div class="input-group">
-                <span class="input-group-text">₹</span>
-                <input type="number" step="0.01" min="1" max="10000000" class="form-control"
-                       id="directDepositAmount" name="amount" placeholder="e.g. 25000" required>
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label tiny text-uppercase fw-bold" for="directDepositRemarks">Remarks / Deposit Note</label>
-              <input type="text" class="form-control"
-                     id="directDepositRemarks" name="remarks" placeholder="e.g. Branch cash deposit / Bank admin credit">
-            </div>
-
-            <button type="submit" class="btn btn-sai w-100" data-loading-text="Crediting…">
-              <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> Credit &amp; Deposit to Account
-            </button>
-          </form>
         </div>
-      </div>
-
-      <!-- Pending Customer Deposit Requests -->
-      <div class="col-lg-7">
-        <div class="p-3 rounded-3 h-100" style="background: var(--surface-2); border: 1px solid var(--line);">
-          <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-            <div class="d-flex align-items-center gap-2">
-              <span class="stat-card__icon is-amber" style="width:36px; height:36px;">
-                <i class="bi bi-clock-history" aria-hidden="true"></i>
-              </span>
-              <div>
-                <h3 class="h6 mb-0 fw-bold">Pending Customer Deposit Requests</h3>
-                <span class="tiny muted">Requests awaiting staff authorization</span>
+        <div class="sai-card__body">
+          <div class="ux-needs-list">
+            <a href="#deposit-desk" class="ux-needs-item">
+              <div class="d-flex align-items-center gap-3">
+                <span class="stat-card__icon is-amber"><i class="bi bi-cash-stack" aria-hidden="true"></i></span>
+                <div>
+                  <strong class="d-block">Deposit requests</strong>
+                  <span class="tiny muted">Approve or reject customer Add Money requests</span>
+                </div>
               </div>
-            </div>
-            <span class="badge-pill badge-pill--dark">{{ pending_deposits|length }} pending</span>
-          </div>
+              <span class="ux-needs-item__count {% if not pending_deposit_count %}is-zero{% endif %}">{{ pending_deposit_count }}</span>
+            </a>
 
-          {% if pending_deposits %}
-            <div class="table-scroll">
-              <table class="table-sai">
-                <thead>
-                  <tr>
-                    <th>Ref</th>
-                    <th>Customer</th>
-                    <th>Amount</th>
-                    <th>Date &amp; Note</th>
-                    <th class="text-end">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for dep in pending_deposits %}
-                    <tr>
-                      <td><span class="mono tiny fw-bold">{{ dep.reference }}</span></td>
-                      <td>
-                        <strong>{{ dep.user.banking_profile.name|default:dep.user.username }}</strong>
-                        <div class="tiny muted mono">{{ dep.account.masked_number }}</div>
-                      </td>
-                      <td class="amount is-credit">{{ dep.amount|inr }}</td>
-                      <td>
-                        <div class="tiny muted">{{ dep.created_at|date:"d M, H:i" }}</div>
-                        <div class="tiny text-truncate" style="max-width:130px;" title="{{ dep.remarks }}">{{ dep.remarks|default:"Deposit request" }}</div>
-                      </td>
-                      <td class="text-end">
-                        <div class="d-inline-flex gap-1">
-                          <form method="post" action="{% url 'admin_home' %}" class="d-inline">
-                            {% csrf_token %}
-                            <input type="hidden" name="form_type" value="approve_deposit">
-                            <input type="hidden" name="request_id" value="{{ dep.id }}">
-                            <button type="submit" class="btn btn-sm btn-sai py-1 px-2" title="Approve & Deposit">
-                              <i class="bi bi-check-lg" aria-hidden="true"></i> Approve
-                            </button>
-                          </form>
-                          <form method="post" action="{% url 'admin_home' %}" class="d-inline" data-confirm="Reject deposit request {{ dep.reference }}?">
-                            {% csrf_token %}
-                            <input type="hidden" name="form_type" value="reject_deposit">
-                            <input type="hidden" name="request_id" value="{{ dep.id }}">
-                            <button type="submit" class="btn btn-sm btn-sai-danger py-1 px-2" title="Reject Request">
-                              <i class="bi bi-x-lg" aria-hidden="true"></i> Reject
-                            </button>
-                          </form>
-                        </div>
-                      </td>
-                    </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-          {% else %}
-            <div class="empty-state py-4">
-              <div class="empty-state__icon" style="width:48px; height:48px; font-size:1.2rem;"><i class="bi bi-inbox" aria-hidden="true"></i></div>
-              <p class="tiny muted mb-0">No pending customer deposit requests right now. New requests from the customer dashboard appear here for 1-click authorization.</p>
-            </div>
-          {% endif %}
+            <a href="{% url 'admin_dashboard' %}?status=pending" class="ux-needs-item">
+              <div class="d-flex align-items-center gap-3">
+                <span class="stat-card__icon"><i class="bi bi-person-check" aria-hidden="true"></i></span>
+                <div>
+                  <strong class="d-block">New customer accounts</strong>
+                  <span class="tiny muted">Activate newly registered accounts</span>
+                </div>
+              </div>
+              <span class="ux-needs-item__count {% if not pending_users %}is-zero{% endif %}">{{ pending_users }}</span>
+            </a>
+
+            <a href="{% url 'admin_loan_dashboard' %}" class="ux-needs-item">
+              <div class="d-flex align-items-center gap-3">
+                <span class="stat-card__icon is-indigo"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
+                <div>
+                  <strong class="d-block">Open loan applications</strong>
+                  <span class="tiny muted">Review KYC files and record decisions</span>
+                </div>
+              </div>
+              <span class="ux-needs-item__count {% if not open_loan_count %}is-zero{% endif %}">{{ open_loan_count }}</span>
+            </a>
+
+            <a href="{% url 'admin_dispute_queue' %}" class="ux-needs-item">
+              <div class="d-flex align-items-center gap-3">
+                <span class="stat-card__icon is-coral"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></span>
+                <div>
+                  <strong class="d-block">Transaction disputes</strong>
+                  <span class="tiny muted">Review fraud or mistake reports</span>
+                </div>
+              </div>
+              <i class="bi bi-chevron-right muted" aria-hidden="true"></i>
+            </a>
+          </div>
         </div>
       </div>
     </div>
 
-    {% if recent_deposits %}
-      <hr class="divider my-4">
+    <div class="col-lg-5">
+      <div class="sai-card h-100">
+        <div class="sai-card__head">
+          <div>
+            <h2>System Status</h2>
+            <p>Email OTP &amp; role separation</p>
+          </div>
+        </div>
+        <div class="sai-card__body">
+          <div class="detail-list mb-3">
+            <div class="detail-list__row">
+              <dt>Gmail OTP (SMTP)</dt>
+              <dd>
+                {% if email_otp_configured %}
+                  <span class="badge-status is-success">Connected</span>
+                {% else %}
+                  <span class="badge-status is-danger">Not configured</span>
+                {% endif %}
+              </dd>
+            </div>
+            <div class="detail-list__row">
+              <dt>AI phrasing provider</dt>
+              <dd>
+                {% if nvidia_key_set %}
+                  <span class="badge-status is-success">Configured</span>
+                {% else %}
+                  <span class="badge-status is-neutral">Extractive fallback</span>
+                {% endif %}
+              </dd>
+            </div>
+          </div>
+          <a href="#settings" class="btn btn-sai-soft w-100">Manage Settings →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: DEPOSIT DESK -->
+<div class="d-none" data-ux-panel-group="adminHome" data-ux-panel="deposit-desk">
+  <div class="sai-card" id="deposit-desk">
+    <div class="sai-card__head">
       <div>
-        <h4 class="h6 fw-bold mb-3 d-flex align-items-center gap-2">
-          <i class="bi bi-journal-check" style="color: var(--accent-strong);" aria-hidden="true"></i> Processed Deposit Requests
-        </h4>
+        <h2><i class="bi bi-bank2 me-2" style="color: var(--accent-strong);" aria-hidden="true"></i>Deposit Desk</h2>
+        <p>Credit customer accounts directly or approve pending requests</p>
+      </div>
+      {% if pending_deposit_count %}
+        <span class="badge-status is-warning">{{ pending_deposit_count }} pending</span>
+      {% else %}
+        <span class="badge-status is-success">All cleared</span>
+      {% endif %}
+    </div>
+
+    <div class="sai-card__body">
+      <div class="row g-4">
+        <!-- Direct Deposit Form -->
+        <div class="col-lg-5">
+          <div class="p-3 rounded-3 h-100" style="background: var(--surface-2); border: 1px solid var(--line);">
+            <h3 class="h6 fw-bold mb-1">Direct Account Deposit</h3>
+            <p class="tiny muted mb-3">Credit demo money directly into a customer account</p>
+
+            <form method="post" action="{% url 'admin_home' %}">
+              {% csrf_token %}
+              <input type="hidden" name="form_type" value="add_amount">
+
+              <div class="mb-3">
+                <label class="form-label" for="depositCustomer">Customer <span class="text-danger">*</span></label>
+                <select class="form-select" id="depositCustomer" name="user_id" required>
+                  <option value="">-- Select customer --</option>
+                  {% for customer in all_customers %}
+                    <option value="{{ customer.id }}">
+                      {{ customer.name }} ({{ customer.email }})
+                      {% with acc=customer.auth_user.accounts.first %}
+                        {% if acc %} — {{ acc.masked_number }} [{{ acc.balance|inr }}]{% endif %}
+                      {% endwith %}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label" for="directDepositAmount">Amount (₹) <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text">₹</span>
+                  <input type="number" inputmode="decimal" step="0.01" min="1" max="10000000"
+                         class="form-control" id="directDepositAmount" name="amount" placeholder="25000" required>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label" for="directDepositRemarks">Note</label>
+                <input type="text" class="form-control" id="directDepositRemarks" name="remarks" placeholder="e.g. Branch deposit">
+              </div>
+
+              <button type="submit" class="btn btn-sai w-100" data-loading-text="Crediting…">
+                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> Credit Account
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Pending Customer Deposit Requests -->
+        <div class="col-lg-7">
+          <div class="p-3 rounded-3 h-100" style="background: var(--surface-2); border: 1px solid var(--line);">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h3 class="h6 fw-bold mb-0">Pending Requests</h3>
+                <span class="tiny muted">One-click approve or reject</span>
+              </div>
+              <span class="badge-pill badge-pill--dark">{{ pending_deposits|length }}</span>
+            </div>
+
+            {% if pending_deposits %}
+              <div class="table-scroll">
+                <table class="table-sai">
+                  <thead>
+                    <tr><th>Customer</th><th>Amount</th><th>Date</th><th class="text-end">Action</th></tr>
+                  </thead>
+                  <tbody>
+                    {% for dep in pending_deposits %}
+                      <tr>
+                        <td>
+                          <strong>{{ dep.user.banking_profile.name|default:dep.user.username }}</strong>
+                          <div class="tiny muted mono">{{ dep.reference }} · {{ dep.account.masked_number }}</div>
+                        </td>
+                        <td class="amount is-credit">{{ dep.amount|inr }}</td>
+                        <td class="tiny muted">{{ dep.created_at|date:"d M, H:i" }}</td>
+                        <td class="text-end">
+                          <div class="d-inline-flex gap-2">
+                            <form method="post" action="{% url 'admin_home' %}" class="m-0">
+                              {% csrf_token %}
+                              <input type="hidden" name="form_type" value="approve_deposit">
+                              <input type="hidden" name="request_id" value="{{ dep.id }}">
+                              <button type="submit" class="btn btn-sai btn-sm">Approve</button>
+                            </form>
+                            <form method="post" action="{% url 'admin_home' %}" class="m-0" data-confirm="Reject deposit request {{ dep.reference }}?">
+                              {% csrf_token %}
+                              <input type="hidden" name="form_type" value="reject_deposit">
+                              <input type="hidden" name="request_id" value="{{ dep.id }}">
+                              <button type="submit" class="btn btn-sai-danger btn-sm">Reject</button>
+                            </form>
+                          </div>
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <div class="empty-state py-4">
+                <div class="empty-state__icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
+                <h3>No pending requests</h3>
+                <p>Customer Add Money requests will appear here for quick approval.</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {% if recent_deposits %}
+        <hr class="divider my-4">
+        <h3 class="h6 fw-bold mb-3">Processed History</h3>
         <div class="table-scroll">
           <table class="table-sai">
             <thead>
-              <tr>
-                <th>Ref</th>
-                <th>Customer</th>
-                <th>Account</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Processed At</th>
-                <th>Processed By</th>
-                <th>Remarks</th>
-              </tr>
+              <tr><th>Ref</th><th>Customer</th><th>Amount</th><th>Status</th><th>When</th><th>By</th></tr>
             </thead>
             <tbody>
               {% for req in recent_deposits %}
                 <tr>
                   <td class="mono tiny fw-bold">{{ req.reference }}</td>
                   <td>{{ req.user.banking_profile.name|default:req.user.username }}</td>
-                  <td class="mono tiny">{{ req.account.masked_number }}</td>
                   <td class="amount">{{ req.amount|inr }}</td>
                   <td>
-                    {% if req.status == 'APPROVED' %}
-                      <span class="badge-status is-success">Approved</span>
-                    {% else %}
-                      <span class="badge-status is-danger">Rejected</span>
-                    {% endif %}
+                    <span class="badge-status {% if req.status == 'APPROVED' %}is-success{% else %}is-danger{% endif %}">
+                      {{ req.status|title }}
+                    </span>
                   </td>
-                  <td class="tiny muted">{{ req.processed_at|date:"d M Y, H:i"|default:"-" }}</td>
-                  <td class="tiny muted">{{ req.processed_by.username|default:"Admin" }}</td>
-                  <td class="tiny muted">{{ req.remarks|default:"-" }}</td>
+                  <td class="tiny muted">{{ req.processed_at|date:"d M Y, H:i"|default:"—" }}</td>
+                  <td class="tiny muted">{{ req.processed_by.username|default:"Staff" }}</td>
                 </tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
-      </div>
-    {% endif %}
-  </div>
-</div>
-
-<div class="row g-3">
-  <div class="col-lg-6">
-    <div class="sai-card h-100">
-      <div class="sai-card__head">
-        <div>
-          <h2><i class="bi bi-envelope-check me-2 text-success"></i>Gmail OTP integration</h2>
-          <p>SMTP delivery used for all 6-digit verification codes</p>
-        </div>
-        <span class="badge-pill {% if not email_otp_configured %}badge-pill--dark{% endif %}">
-          {% if email_otp_configured %}Active{% else %}Missing{% endif %}
-        </span>
-      </div>
-      <div class="sai-card__body">
-        {% if email_otp_configured %}
-          <div class="detail-list mb-3">
-            <div class="detail-list__row"><dt>SMTP host</dt><dd class="mono">{{ email_host }}</dd></div>
-            <div class="detail-list__row"><dt>Sender</dt><dd class="mono">{{ email_host_user }}</dd></div>
-            <div class="detail-list__row"><dt>Channel</dt><dd>Gmail / Email OTP only</dd></div>
-          </div>
-          <div class="note">
-            Gmail OTP verifies new account registrations, password recovery, and MPIN setup/resets. Everyday logins and transfers use each customer’s MPIN.
-          </div>
-        {% else %}
-          <div class="note is-warning mb-0">
-            Gmail SMTP is not configured. Set <code>EMAIL_HOST_USER</code> and <code>EMAIL_HOST_PASSWORD</code> in your environment variables to send OTP emails.
-          </div>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-
-  <div class="col-lg-6">
-    <div class="sai-card h-100">
-      <div class="sai-card__head">
-        <div>
-          <h2><i class="bi bi-stars me-2 text-warning"></i>AI provider</h2>
-          <p>Optional LLM for phrasing grounded answers</p>
-        </div>
-        <span class="badge-pill badge-pill--indigo">
-          {% if nvidia_key_set %}Configured{% else %}Extractive fallback{% endif %}
-        </span>
-      </div>
-      <div class="sai-card__body">
-        <div class="note mb-3">
-          The banking assistant works without an LLM: answers are quoted verbatim from the
-          approved knowledge base. Adding a provider only improves phrasing — it never gains
-          transaction access.
-        </div>
-        {% if nvidia_env_override %}
-          <div class="note mb-3">An API key is supplied by the environment and takes priority.</div>
-        {% endif %}
-        {% if nvidia_key_set %}
-          <div class="detail-list mb-3">
-            <div class="detail-list__row"><dt>API key</dt><dd class="mono">{{ nvidia_key_masked }}</dd></div>
-          </div>
-        {% endif %}
-        <form method="post">
-          {% csrf_token %}
-          <input type="hidden" name="form_type" value="nvidia">
-          <label class="form-label" for="nvidia_api_key">Provider API key</label>
-          <input class="form-control mb-2" id="nvidia_api_key" name="nvidia_api_key"
-                 placeholder="nvapi-..." autocomplete="off">
-          <div class="form-text mb-3">Prefer <code>LLM_API_KEY</code> in the environment for production.</div>
-          <button class="btn btn-sai btn-sm" type="submit">Save key</button>
-        </form>
-      </div>
+      {% endif %}
     </div>
   </div>
 </div>
 
-<div class="sai-card mt-3">
-  <div class="sai-card__head">
-    <div>
-      <h2>Role separation</h2>
-      <p>Loan approval is a backend permission, not a hidden button</p>
+<!-- TAB 3: SETTINGS -->
+<div class="d-none" data-ux-panel-group="adminHome" data-ux-panel="settings">
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="sai-card h-100">
+        <div class="sai-card__head">
+          <div>
+            <h2><i class="bi bi-envelope-check me-2" style="color: var(--accent-strong);" aria-hidden="true"></i>Gmail OTP Delivery</h2>
+            <p>SMTP status for verification emails</p>
+          </div>
+          <span class="badge-status {% if email_otp_configured %}is-success{% else %}is-danger{% endif %}">
+            {% if email_otp_configured %}Connected{% else %}Missing{% endif %}
+          </span>
+        </div>
+        <div class="sai-card__body">
+          {% if email_otp_configured %}
+            <div class="detail-list mb-3">
+              <div class="detail-list__row"><dt>SMTP host</dt><dd class="mono">{{ email_host }}</dd></div>
+              <div class="detail-list__row"><dt>Sender</dt><dd class="mono">{{ email_host_user }}</dd></div>
+              <div class="detail-list__row"><dt>Channel</dt><dd>Gmail OTP</dd></div>
+            </div>
+            <div class="note">
+              Gmail OTP verifies account creation, password recovery, and MPIN setup/resets. Everyday logins and transfers use each customer’s MPIN.
+            </div>
+          {% else %}
+            <div class="note is-warning mb-0">
+              Set <code>EMAIL_HOST_USER</code> and <code>EMAIL_HOST_PASSWORD</code> in environment variables to enable Gmail OTP delivery.
+            </div>
+          {% endif %}
+        </div>
+      </div>
     </div>
-  </div>
-  <div class="sai-card__body">
-    <div class="row g-3">
-      <div class="col-md-4"><div class="note"><strong>Support Administrator</strong><br>Views customer and security records.</div></div>
-      <div class="col-md-4"><div class="note"><strong>Loan Reviewer</strong><br>Reads applications and documents, cannot decide.</div></div>
-      <div class="col-md-4"><div class="note"><strong>Loan Approver</strong><br>Records decisions and simulated disbursements.</div></div>
+
+    <div class="col-lg-6">
+      <div class="sai-card h-100">
+        <div class="sai-card__head">
+          <div>
+            <h2><i class="bi bi-stars me-2" style="color: var(--amber);" aria-hidden="true"></i>AI Phrasing Provider</h2>
+            <p>Optional LLM for Help Centre wording</p>
+          </div>
+          <span class="badge-pill badge-pill--indigo">
+            {% if nvidia_key_set %}Configured{% else %}Fallback{% endif %}
+          </span>
+        </div>
+        <div class="sai-card__body">
+          {% if nvidia_env_override %}
+            <div class="note mb-3">An API key is supplied by environment variables and takes priority.</div>
+          {% endif %}
+          {% if nvidia_key_set %}
+            <div class="detail-list mb-3">
+              <div class="detail-list__row"><dt>API key</dt><dd class="mono">{{ nvidia_key_masked }}</dd></div>
+            </div>
+          {% endif %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="nvidia">
+            <label class="form-label" for="nvidia_api_key">Provider API key</label>
+            <input class="form-control mb-2" id="nvidia_api_key" name="nvidia_api_key" placeholder="nvapi-..." autocomplete="off">
+            <div class="form-text mb-3">Prefer <code>LLM_API_KEY</code> in environment variables for production.</div>
+            <button class="btn btn-sai" type="submit">Save key</button>
+          </form>
+        </div>
+      </div>
     </div>
   </div>
 </div>

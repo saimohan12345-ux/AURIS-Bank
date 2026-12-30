@@ -4,6 +4,19 @@
 {% block page_title %}Verify transfer{% endblock %}
 {% block page_subtitle %}Confirm the amount and enter the email verification code{% endblock %}
 
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'manual_transfer' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Send Money</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'user_homepage' %}">Home</a>
+    <span class="sep">/</span>
+    <a href="{% url 'manual_transfer' %}">Send Money</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Confirm</span>
+  </nav>
+</div>
+{% endblock %}
+
 {% block content %}
 <div class="page-head">
   <div>

@@ -4,6 +4,17 @@
 {% block page_title %}Transaction disputes{% endblock %}
 {% block page_subtitle %}Fraud and mistake reports raised from the chat{% endblock %}
 
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'admin_home' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Overview</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'admin_home' %}">Staff Console</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Disputes</span>
+  </nav>
+</div>
+{% endblock %}
+
 {% block content %}
 <div class="page-head">
   <div>

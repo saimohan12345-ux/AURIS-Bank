@@ -4,6 +4,19 @@
 {% block page_title %}Loan policies{% endblock %}
 {% block page_subtitle %}Configure products and eligibility rules{% endblock %}
 
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'admin_loan_dashboard' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Loans</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'admin_home' %}">Staff Console</a>
+    <span class="sep">/</span>
+    <a href="{% url 'admin_loan_dashboard' %}">Loans</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Policies</span>
+  </nav>
+</div>
+{% endblock %}
+
 {% block content %}
 <div class="page-head">
   <div>
