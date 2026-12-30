@@ -22,9 +22,6 @@
     <h1>Account management</h1>
     <p>Approval activates the customer account for MPIN sign-in and simulated banking.</p>
   </div>
-  <div class="page-head__actions">
-    <a href="{% url 'admin_home' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-arrow-left me-1"></i> Console</a>
-  </div>
 </div>
 
 <div class="sai-card">
@@ -34,17 +31,17 @@
       <a href="?status=pending" class="btn btn-sm {% if status == 'pending' %}btn-sai-dark{% else %}btn-sai-soft{% endif %}">Pending</a>
       <a href="?status=active" class="btn btn-sm {% if status == 'active' %}btn-sai-dark{% else %}btn-sai-soft{% endif %}">Active</a>
     </div>
-    <form method="get" class="d-flex gap-2" role="search">
+    <form method="get" class="d-flex gap-2 align-items-center" role="search">
       {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
       <input class="form-control form-control-sm" type="search" name="q" value="{{ query }}"
-             placeholder="Search name, email or mobile" aria-label="Search customers" style="min-width: 240px;">
+             placeholder="Search name, email, mobile" aria-label="Search customers" style="min-width: 260px;">
       <button class="btn btn-sai btn-sm" type="submit"><i class="bi bi-search"></i></button>
     </form>
   </div>
 
   {% if users %}
   <div class="table-scroll">
-    <table class="table-sai">
+    <table class="table-sai table-compact">
       <thead>
         <tr>
           <th>Customer</th>
@@ -60,13 +57,15 @@
           <td>
             <div class="d-flex align-items-center gap-2">
               {% if customer.image|image_available %}
-                <img class="avatar avatar--sm avatar--light" src="{{ customer.image.url }}" alt="">
+                <img class="avatar avatar--sm avatar--light" src="{{ customer.image.url }}" alt="{{ customer.name|initials }}"
+                     onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');">
+                <span class="avatar avatar--sm d-none">{{ customer.name|initials }}</span>
               {% else %}
                 <span class="avatar avatar--sm">{{ customer.name|initials }}</span>
               {% endif %}
               <div class="txn-meta">
-                <strong>{{ customer.name }}</strong>
-                <span>Joined {{ customer.created_at|date:"d M Y"|default:"—" }}</span>
+                <strong style="white-space:nowrap;">{{ customer.name }}</strong>
+                <span style="white-space:nowrap;">Joined {{ customer.created_at|date:"d M Y"|default:"—" }}</span>
               </div>
             </div>
           </td>
@@ -103,7 +102,7 @@
                         data-raw-balance="{% if account %}{{ account.balance|stringformat:'.2f' }}{% else %}0.00{% endif %}"
                       {% endwith %}
                       title="Add Amount / Deposit to {{ customer.name }}">
-                <i class="bi bi-cash-stack me-1 text-success"></i> Add Amount
+                <i class="bi bi-plus-circle me-1 text-success"></i>Deposit
               </button>
               <form method="post" class="m-0">
                 {% csrf_token %}

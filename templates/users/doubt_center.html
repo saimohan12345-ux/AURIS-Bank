@@ -67,7 +67,7 @@
     </form>
 
     <div class="d-flex flex-wrap gap-2 mt-3" aria-label="Popular questions">
-      {% for question in suggested_questions %}
+      {% for question in suggested_questions|slice:":5" %}
         <button type="button" class="btn btn-sm btn-sai-soft" data-question="{{ question }}">
           {{ question }}
         </button>
@@ -144,16 +144,16 @@
           <div><h2>Report a problem</h2><p>Quick dispute shortcuts</p></div>
         </div>
         <div class="sai-card__body d-grid gap-2">
-          <button type="button" class="text-start btn btn-sm btn-sai-soft" data-question="{{ ui_strings.dispute_fraud_example }}">
-            {{ ui_strings.dispute_fraud_example }}
+          <button type="button" class="btn btn-sm btn-sai-soft ux-list-btn" data-question="{{ ui_strings.dispute_fraud_example }}">
+            <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>{{ ui_strings.dispute_fraud_example }}
           </button>
-          <button type="button" class="text-start btn btn-sm btn-sai-soft" data-question="{{ ui_strings.dispute_mistake_example }}">
-            {{ ui_strings.dispute_mistake_example }}
+          <button type="button" class="btn btn-sm btn-sai-soft ux-list-btn" data-question="{{ ui_strings.dispute_mistake_example }}">
+            <i class="bi bi-arrow-return-left me-2" aria-hidden="true"></i>{{ ui_strings.dispute_mistake_example }}
           </button>
-          <button type="button" class="text-start btn btn-sm btn-sai-soft" data-question="{{ ui_strings.dispute_duplicate_example }}">
-            {{ ui_strings.dispute_duplicate_example }}
+          <button type="button" class="btn btn-sm btn-sai-soft ux-list-btn" data-question="{{ ui_strings.dispute_duplicate_example }}">
+            <i class="bi bi-files me-2" aria-hidden="true"></i>{{ ui_strings.dispute_duplicate_example }}
           </button>
-          <a href="{% url 'dispute_list' %}" class="btn btn-sm btn-sai-soft">
+          <a href="{% url 'dispute_list' %}" class="btn btn-sm btn-sai-soft mt-1">
             <i class="bi bi-clock-history me-1" aria-hidden="true"></i>View my disputes
           </a>
         </div>

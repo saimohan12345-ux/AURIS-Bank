@@ -168,9 +168,9 @@
     <!-- Mic Stage: Language ABOVE mic, Large Centered Orb, Suggestion Chips BELOW mic -->
     <div class="ux-voice-controls">
       <section class="voice-stage ux-voice-stage-thumb" aria-label="Voice controls">
-        <!-- Language selector directly above mic -->
-        <div class="d-flex flex-wrap align-items-center justify-content-between w-100 gap-2" style="z-index: 2;">
-          <div class="lang-chips" role="group" aria-label="Select speaking language">
+        <!-- Language selector centered cleanly directly above mic -->
+        <div class="d-flex justify-content-center w-100" style="z-index: 2;">
+          <div class="lang-chips justify-content-center" role="group" aria-label="Select speaking language">
             {% for language in languages %}
               <button type="button"
                       class="lang-chip {% if language.code == current_lang %}is-active{% endif %}"
@@ -191,11 +191,6 @@
           </select>
         </div>
 
-        <button type="button" class="btn btn-sm btn-outline-light mt-2 d-inline-flex align-items-center gap-2" id="handsFreeToggle" aria-pressed="false" style="padding: 0.3rem 0.9rem; font-size: 0.78rem; z-index:2;">
-          <i class="bi bi-broadcast" id="handsFreeIcon" aria-hidden="true"></i>
-          <span id="handsFreeLabel">{{ ui_strings.hands_free_off|default:"Hands-Free: OFF" }}</span>
-        </button>
-
         <div id="handsFreeBanner" class="py-1 px-3 mt-2 tiny d-none w-100 text-center" style="background: rgba(20, 217, 190, 0.18); border: 1px solid rgba(20, 217, 190, 0.42); color: #a7f3d0; border-radius: 999px; z-index: 2;">
           <i class="bi bi-broadcast me-1" aria-hidden="true"></i>
           <strong id="handsFreeBannerText">{{ ui_strings.hands_free_banner|default:"Hands-Free Mode Active: Speak naturally." }}</strong>
@@ -215,13 +210,16 @@
           <span class="dot"></span>{{ status_labels.idle }}
         </div>
 
-        <p class="voice-transcript is-muted mb-0" id="voiceTranscript" style="font-size:.86rem;">
-          Tap the mic &amp; speak
-        </p>
+        <p class="voice-transcript is-muted d-none" id="voiceTranscript"></p>
 
-        <!-- Suggestion chips directly BELOW mic -->
-        <div class="voice-chips mt-3" id="voiceChips" aria-label="Suggested commands">
-          {% for suggestion in suggestions %}
+        <button type="button" class="btn btn-sm btn-outline-light mt-2 d-inline-flex align-items-center gap-2" id="handsFreeToggle" aria-pressed="false" style="padding: 0.25rem 0.8rem; font-size: 0.74rem; z-index:2;">
+          <i class="bi bi-broadcast" id="handsFreeIcon" aria-hidden="true"></i>
+          <span id="handsFreeLabel">{{ ui_strings.hands_free_off|default:"Hands-Free: OFF" }}</span>
+        </button>
+
+        <!-- Suggestion chips directly BELOW mic (compact, up to 4 shown for clean visual balance) -->
+        <div class="voice-chips" id="voiceChips" aria-label="Suggested commands">
+          {% for suggestion in suggestions|slice:":4" %}
             <button type="button" class="voice-chip" data-voice-suggestion="{{ suggestion }}">{{ suggestion }}</button>
           {% endfor %}
         </div>
