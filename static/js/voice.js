@@ -93,13 +93,31 @@
     Object.assign(ui, JSON.parse(root.dataset.ui || '{}'));
   } catch (error) { /* keep defaults */ }
 
+  const langChips = document.querySelectorAll('[data-lang-chip]');
+  const otpBoxesWrap = document.getElementById('voiceOtpBoxes');
+  const otpInputLabel = document.getElementById('otpInputLabel');
+  const otpPlaceholder = document.getElementById('otpPlaceholder');
+  const successCard = document.getElementById('voiceSuccessCard');
+  const successText = document.getElementById('voiceSuccessText');
+  let currentRequiresPin = false;
+
+  function syncOtpPlaceholder() {
+    if (!otpPlaceholder || !otpPanel) return;
+    const visible = otpPanel.classList.contains('is-visible');
+    const successVisible = successCard && !successCard.classList.contains('d-none');
+    otpPlaceholder.classList.toggle('d-none', visible || successVisible);
+  }
+
   function setStatus(state, message) {
     if (statusEl) {
       statusEl.innerHTML = `<span class="dot"></span>${message || statusLabels[state] || state}`;
+      statusEl.classList.toggle('is-error', state === 'error');
     }
     if (orb) {
       orb.classList.toggle('is-listening', state === 'listening');
       orb.classList.toggle('is-thinking', state === 'thinking');
+      orb.classList.toggle('is-speaking', state === 'speaking');
+      orb.classList.toggle('is-error', state === 'error');
       orb.setAttribute('aria-pressed', state === 'listening' ? 'true' : 'false');
     }
   }
@@ -334,25 +352,44 @@
     }
 
     if (data.requires_otp) {
+      if (successCard) successCard.classList.add('d-none');
       const heading = document.getElementById('otpHeading');
       const sub = document.getElementById('otpSub');
       const isDispute = payloadData.otp_kind === 'dispute';
       otpKind = isDispute ? 'dispute' : 'transfer';
+      currentRequiresPin = !!(data && data.data && data.data.requires_pin) && !isDispute && !requiresTwoStep;
       if (heading) heading.textContent = isDispute
         ? (ui.confirm_dispute_heading || 'Confirm the dispute')
-        : (requiresTwoStep ? 'Two-Step Verification' : (ui.confirm_heading || 'Confirm the transfer'));
-      const requiresPin = !!(data && data.data && data.data.requires_pin);
+        : (currentRequiresPin ? 'Confirm with MPIN' : (requiresTwoStep ? 'Two-Step Verification' : (ui.confirm_heading || 'Confirm the transfer')));
       if (sub) sub.textContent = isDispute
         ? (ui.confirm_dispute_sub || 'Enter the six-digit code sent to your Gmail')
-        : (requiresPin ? 'Enter your 4–6 digit Transaction PIN to confirm' : (requiresTwoStep ? 'Enter both codes sent to your Gmail for this huge transaction' : (ui.confirm_sub || 'Enter the six-digit code sent to your Gmail')));
+        : (currentRequiresPin ? 'Enter your 4–6 digit MPIN to confirm' : (requiresTwoStep ? 'Enter both codes sent to your Gmail for this high-value transfer' : (ui.confirm_sub || 'Enter the six-digit code sent to your Gmail')));
+      if (otpInputLabel) {
+        otpInputLabel.textContent = currentRequiresPin ? 'Enter your 4–6 digit MPIN' : (ui.otp_label || 'Enter 6-digit Gmail OTP');
+      }
+      if (otpBoxesWrap && otpInput) {
+        if (!currentRequiresPin && !requiresTwoStep) {
+          otpBoxesWrap.classList.remove('d-none');
+          otpInput.classList.add('d-none');
+          if (window.AURIS && window.AURIS.initOtpBoxes) window.AURIS.initOtpBoxes(otpBoxesWrap);
+          if (otpBoxesWrap._aurisOtpReset) otpBoxesWrap._aurisOtpReset();
+        } else {
+          otpBoxesWrap.classList.add('d-none');
+          otpInput.classList.remove('d-none');
+          otpInput.placeholder = currentRequiresPin ? '••••' : '******';
+        }
+      }
       if (otpPanel) {
         otpPanel.classList.add('is-visible');
+        syncOtpPlaceholder();
         otpPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         if (requiresTwoStep && otpInput1) otpInput1.focus();
+        else if (!currentRequiresPin && otpBoxesWrap && otpBoxesWrap._aurisOtpFocus) otpBoxesWrap._aurisOtpFocus();
         else if (otpInput) otpInput.focus();
       }
     } else if (otpPanel && data.ok) {
       otpPanel.classList.remove('is-visible');
+      syncOtpPlaceholder();
     }
 
     if (typeof data.speech === 'string' && data.speech) {
@@ -419,8 +456,9 @@
       await handleResponse(data);
     } catch (error) {
       busy = false;
-      setStatus('idle');
-      const message = ui.network_error || 'I could not reach the banking service.';
+      setStatus('error', ui.network_error || 'Network connection issue');
+      window.setTimeout(() => setStatus('idle'), 2000);
+      const message = ui.network_error || 'I could not reach the banking service. Please check your connection and try again.';
       addBubble('assistant', message);
       await speak(message);
       if (handsFreeActive) {
@@ -459,6 +497,11 @@
     if (stageLangSelect) stageLangSelect.value = langCode;
     if (topbarLangLabel) topbarLangLabel.textContent = bcp47;
     if (pageHeadLang) pageHeadLang.textContent = bcp47;
+    langChips.forEach((chip) => {
+      const active = chip.dataset.langChip === langCode;
+      chip.classList.toggle('is-active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    });
 
     // Update active class on topbar dropdown
     if (voiceLangMenu) {
@@ -767,12 +810,17 @@
     });
   }
 
-  // Speaking Language dropdown on stage
+  // Speaking Language dropdown + native-script chips on stage
   if (stageLangSelect) {
     stageLangSelect.addEventListener('change', (e) => {
       switchLanguage(e.target.value);
     });
   }
+  langChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      switchLanguage(chip.dataset.langChip);
+    });
+  });
 
   // Topbar language dropdown links
   if (voiceLangMenu) {
@@ -815,9 +863,12 @@
         payload = { otp: o1, otp2: o2 };
       } else {
         const otp = ((otpInput && otpInput.value) || '').trim();
-        if (!/^\d{6}$/.test(otp)) {
+        const pattern = currentRequiresPin ? /^\d{4,6}$/ : /^\d{6}$/;
+        if (!pattern.test(otp)) {
           otpError.className = 'form-text text-danger';
-          otpError.textContent = 'Enter the six digit code.';
+          otpError.textContent = currentRequiresPin ? 'Enter your 4–6 digit MPIN.' : 'Enter the six-digit code.';
+          setStatus('error', currentRequiresPin ? 'Invalid MPIN format' : 'Invalid OTP format');
+          window.setTimeout(() => setStatus('idle'), 1400);
           return;
         }
         payload = { otp };
@@ -831,14 +882,28 @@
         const data = await postJson(target, payload);
         if (data.ok) {
           if (otpInput) otpInput.value = '';
+          if (otpBoxesWrap && otpBoxesWrap._aurisOtpReset) otpBoxesWrap._aurisOtpReset();
           if (oInput1) oInput1.value = '';
           if (oInput2) oInput2.value = '';
           if (otpPanel) otpPanel.classList.remove('is-visible');
+          if (successCard) {
+            if (successText && data.message) successText.textContent = maskOtpInText(data.message);
+            successCard.classList.remove('d-none');
+            window.setTimeout(() => {
+              successCard.classList.add('d-none');
+              syncOtpPlaceholder();
+            }, 6000);
+          }
+          syncOtpPlaceholder();
+        } else {
+          setStatus('error', 'Verification failed');
+          window.setTimeout(() => setStatus('idle'), 1600);
         }
         await handleResponse(data);
       } catch (error) {
         busy = false;
-        setStatus('idle');
+        setStatus('error', 'Network error');
+        window.setTimeout(() => setStatus('idle'), 1600);
         if (otpError) {
           otpError.className = 'form-text text-danger';
           otpError.textContent = 'Verification could not be completed. Please try again.';

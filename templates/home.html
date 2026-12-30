@@ -1,39 +1,52 @@
 {% extends 'base.html' %}
 {% load ui %}
-{% block title %}AURIS Bank — Voice Banking &amp; Project Utilities{% endblock %}
+{% block title %}AURIS — The Bank That Actually Listens{% endblock %}
 
 {% block content %}
 <!-- Hero Section -->
 <section class="hero">
   <div class="hero__inner">
     <div>
-      <span class="badge-pill"><i class="bi bi-stars"></i> AI Voice Banking · Dual Portals · RAG Assistant · Gmail OTP 2FA</span>
-      <h1>Banking that<br><span class="text-gradient">listens to you.</span></h1>
+      <span class="badge-pill">
+        <i class="bi bi-soundwave" aria-hidden="true"></i> Telugu · हिन्दी · English · Voice-First Demo
+      </span>
+      <h1>The bank that<br><span class="text-gradient">actually listens.</span></h1>
       <p class="hero__lead">
-        Check your balance, transfer money, request account deposits, and understand banking policies simply by speaking in <strong>Telugu</strong>, <strong>Hindi</strong>, or <strong>English</strong>.
-        Every transaction is backed by an immutable double-entry ledger, confirmed with a single-use Gmail OTP, and audited by Bank Admin.
+        Check your balance, send money, and ask banking policy questions just by speaking in
+        <strong>Telugu</strong>, <strong>Hindi</strong>, or <strong>English</strong>.
+        Fast MPIN sign-in for everyday use, Gmail OTP when creating accounts or resetting your PIN,
+        and a double-entry ledger underneath.
       </p>
-      <div class="hero__actions d-flex flex-wrap gap-2">
-        <a href="#portals" class="btn btn-sai">
-          <i class="bi bi-door-open me-1"></i> User &amp; Bank Logins
+      <div class="hero__actions">
+        <a href="{% url 'voice_banking' %}" class="btn btn-sai">
+          <i class="bi bi-mic-fill" aria-hidden="true"></i> Try Voice Assistant
         </a>
-        <a href="{% url 'voice_banking' %}" class="btn btn-sai-soft">
-          <i class="bi bi-mic-fill text-success me-1"></i> Voice Assistant
+        <a href="{% url 'register' %}" class="btn btn-coral">
+          <i class="bi bi-person-plus" aria-hidden="true"></i> Open Demo Account
         </a>
-        <a href="#utilities" class="btn btn-outline-secondary" style="border-radius:12px; font-weight:600;">
-          <i class="bi bi-grid-fill me-1"></i> Project Utilities
+        <a href="#portals" class="btn btn-sai-soft">
+          <i class="bi bi-door-open" aria-hidden="true"></i> Portals
         </a>
       </div>
       <div class="hero__proof">
+        <div><strong>3 Languages</strong><span>Native voice &amp; text</span></div>
+        <div><strong>MPIN Fast</strong><span>Instant login &amp; pay</span></div>
+        <div><strong>Gmail OTP</strong><span>Account &amp; PIN guard</span></div>
         <div><strong>Double-entry</strong><span>Immutable ledger</span></div>
-        <div><strong>6-digit OTP</strong><span>Gmail verified</span></div>
-        <div><strong>Telugu &amp; Hindi</strong><span>Voice &amp; Neural Audio</span></div>
-        <div><strong>Deposit Desk</strong><span>Admin Authorized</span></div>
       </div>
     </div>
 
-    <div class="hero__stage" aria-hidden="true">
-      <div class="orb">
+    <div class="hero__stage">
+      <div class="hero-float hero-float--balance d-none d-lg-block">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+          <small>Available balance</small>
+          <span class="sample-tag">Sample</span>
+        </div>
+        <strong>{% if user_account %}{{ user_account.balance|inr }}{% else %}₹24,500.00{% endif %}</strong>
+        <small class="text-success fw-semibold"><i class="bi bi-shield-check" aria-hidden="true"></i> Ledger synced</small>
+      </div>
+
+      <div class="orb" aria-hidden="true">
         <div class="text-center">
           <i class="bi bi-mic-fill"></i>
           <div class="orb__wave">
@@ -41,84 +54,129 @@
           </div>
         </div>
       </div>
-      <div class="hero-float hero-float--balance">
-        <small>Available balance</small>
-        <strong>{% if user_account %}{{ user_account.balance|inr }}{% else %}₹24,500.00{% endif %}</strong>
-        <span class="badge-pill mt-1" style="font-size:.62rem;">Savings Account</span>
+
+      <div class="hero-float hero-float--secure d-none d-lg-block">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+          <small>Protected transfer</small>
+          <span class="sample-tag">Sample</span>
+        </div>
+        <strong><i class="bi bi-patch-check-fill text-success me-1" aria-hidden="true"></i>Verified</strong>
+        <small class="mono">TXN-7F3A91C2</small>
       </div>
-      <div class="hero-float hero-float--secure">
-        <small>Gmail OTP</small>
-        <strong><i class="bi bi-shield-check text-success"></i> Verified</strong>
-        <small>TXN-7F3A91C2</small>
+
+      <!-- Interactive Multilingual Voice Flow Demo -->
+      <div class="voice-demo-card" data-voice-demo aria-label="Interactive multilingual voice demo">
+        <div class="voice-demo-card__top">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge-pill" style="font-size:.66rem; padding:.2rem .55rem;">
+              <i class="bi bi-stars" aria-hidden="true"></i> Live preview
+            </span>
+            <span class="sample-tag">Sample</span>
+          </div>
+          <div class="d-flex gap-1" role="group" aria-label="Preview language">
+            <button type="button" class="btn btn-sm btn-sai-soft py-0 px-2 is-active" data-demo-lang="te" aria-pressed="true" style="font-size:.7rem;">తెలుగు</button>
+            <button type="button" class="btn btn-sm btn-sai-soft py-0 px-2" data-demo-lang="hi" aria-pressed="false" style="font-size:.7rem;">हिन्दी</button>
+            <button type="button" class="btn btn-sm btn-sai-soft py-0 px-2" data-demo-lang="en" aria-pressed="false" style="font-size:.7rem;">EN</button>
+          </div>
+        </div>
+        <div class="voice-demo-line is-user">
+          <small data-demo-user-label>మీరు మాట్లాడారు · Telugu</small>
+          <span data-demo-user>“నా ఖాతా బ్యాలెన్స్ ఎంత ఉంది?”</span>
+        </div>
+        <div class="voice-demo-line is-reply">
+          <small data-demo-reply-label>AURIS సమాధానం · Voice + Text</small>
+          <span data-demo-reply>“మీ AURIS పొదుపు ఖాతాలో ₹24,500.00 అందుబాటులో ఉన్నాయి.”</span>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ========================================================================= -->
-<!-- SECTION: User Login & Bank Login Portals -->
-<!-- ========================================================================= -->
-<div class="section-head" id="portals" style="padding-top: 4rem;">
-  <span class="eyebrow" style="color: var(--emerald-600);"><i class="bi bi-door-open me-1"></i>Authentication &amp; Access</span>
-  <h2>Project Portals &amp; Logins</h2>
-  <p class="muted">Direct access for customers and bank administrators</p>
+<!-- Academic Demo Disclaimer Strip -->
+<section class="landing-section pt-4">
+  <div class="demo-banner reveal" role="note">
+    <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+    <div>
+      <strong>Academic demonstration only.</strong> All balances, loans, and transfers are simulated money.
+      Please do not enter real personal, Aadhaar, PAN, or bank account numbers.
+    </div>
+  </div>
+</section>
+
+<!-- Value Points -->
+<div class="section-head reveal" id="why-auris">
+  <span class="eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> Built for first-time &amp; Gen Z users</span>
+  <h2>Friendly like chat. Rigorous like a bank.</h2>
+  <p>Designed for clarity in Telugu, Hindi, and English — with big touch targets, plain-language confirmations, and full dark mode.</p>
 </div>
 
-<section class="mb-5">
+<section class="feature-grid">
+  <article class="feature-card reveal">
+    <div class="feature-card__icon"><i class="bi bi-translate" aria-hidden="true"></i></div>
+    <h3>Speak in your own language</h3>
+    <p>Switch effortlessly between తెలుగు, हिन्दी, and English with native script chips and spoken replies designed for everyday clarity.</p>
+  </article>
+  <article class="feature-card reveal">
+    <div class="feature-card__icon is-coral"><i class="bi bi-key-fill" aria-hidden="true"></i></div>
+    <h3>Fast MPIN. Gmail OTP when it counts.</h3>
+    <p>Sign in and approve transfers quickly with your 4–6 digit MPIN. Gmail OTP verifies new registrations and PIN resets.</p>
+  </article>
+  <article class="feature-card reveal">
+    <div class="feature-card__icon is-indigo"><i class="bi bi-journal-richtext" aria-hidden="true"></i></div>
+    <h3>Answers you can actually verify</h3>
+    <p>Our RAG-powered Doubt Centre answers policy questions straight from bank documents and shows the exact source citations.</p>
+  </article>
+</section>
+
+<!-- Portals Section -->
+<div class="section-head reveal" id="portals" style="padding-top: 1.5rem;">
+  <span class="eyebrow"><i class="bi bi-door-open" aria-hidden="true"></i> Direct access</span>
+  <h2>Customer &amp; Staff Portals</h2>
+  <p>Two focused workspaces — one for everyday banking, one for audited operations.</p>
+</div>
+
+<section class="landing-section mb-5">
   <div class="row g-4">
-    <!-- User Login (Customer Portal) -->
-    <div class="col-lg-6">
-      <div class="sai-card h-100 p-4" style="border: 2px solid rgba(16,185,129,0.3); border-radius: 24px; position:relative; overflow:hidden;">
+    <!-- Customer Portal -->
+    <div class="col-lg-6 reveal">
+      <div class="sai-card h-100 p-4 d-flex flex-column" style="border-radius: 24px; border-color: var(--accent-border);">
         <div class="d-flex justify-content-between align-items-start mb-3">
           <div class="d-flex align-items-center gap-3">
-            <span class="icon-ring" style="width: 52px; height: 52px; background: rgba(16,185,129,0.15); color: #10b981; font-size: 1.5rem; border-radius: 16px;">
-              <i class="bi bi-person-circle"></i>
+            <span class="icon-ring" style="width: 50px; height: 50px; font-size: 1.4rem; border-radius: 15px;">
+              <i class="bi bi-person-circle" aria-hidden="true"></i>
             </span>
             <div>
-              <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 px-2 py-1 tiny fw-bold text-uppercase">Customer Portal</span>
-              <h3 class="h4 fw-bold mb-0 mt-1">User Login</h3>
+              <span class="badge-pill">Customer Portal</span>
+              <h3 class="h4 fw-bold mb-0 mt-1">Everyday Banking</h3>
             </div>
           </div>
-          <span class="tiny text-muted"><i class="bi bi-person-check text-success"></i> Customers</span>
+          <span class="tiny muted"><i class="bi bi-phone me-1" aria-hidden="true"></i>Mobile-ready</span>
         </div>
 
-        <p class="text-muted" style="font-size: 0.92rem; line-height: 1.6;">
-          Log into your personal customer account to check balances, transfer funds, interact with the <strong>multilingual AI voice assistant</strong>, download account statements, and submit <strong>Add Money</strong> deposit requests to the Bank Admin.
+        <p class="muted mb-3" style="font-size:.92rem;">
+          Check balances with one-tap eye reveal, transfer funds using your MPIN, speak with the
+          multilingual AI voice assistant, apply for loans, and download printable statements.
         </p>
 
-        <div class="p-3 mb-4 rounded-3" style="background: rgba(16,185,129,0.06); border: 1px dashed rgba(16,185,129,0.25);">
-          <div class="row g-2 text-muted tiny">
-            <div class="col-6"><i class="bi bi-mic text-success me-1"></i> Voice Banking (Telugu, EN, HI)</div>
-            <div class="col-6"><i class="bi bi-arrow-left-right text-success me-1"></i> Instant P2P Fund Transfers</div>
-            <div class="col-6"><i class="bi bi-plus-circle text-success me-1"></i> Add Money Deposit Requests</div>
-            <div class="col-6"><i class="bi bi-receipt text-success me-1"></i> Statements &amp; Passbook</div>
-          </div>
+        <div class="row g-2 tiny muted mb-4">
+          <div class="col-6"><i class="bi bi-mic text-success me-1" aria-hidden="true"></i>Voice Banking (TE · HI · EN)</div>
+          <div class="col-6"><i class="bi bi-arrow-left-right text-success me-1" aria-hidden="true"></i>MPIN-protected transfers</div>
+          <div class="col-6"><i class="bi bi-cash-coin text-success me-1" aria-hidden="true"></i>Loans &amp; EMI sliders</div>
+          <div class="col-6"><i class="bi bi-receipt text-success me-1" aria-hidden="true"></i>Statements &amp; disputes</div>
         </div>
 
         <div class="mt-auto">
           {% if user.is_authenticated and not user.is_staff %}
-            <div class="p-2 mb-3 rounded bg-success bg-opacity-10 text-success fw-bold tiny d-flex align-items-center gap-2">
-              <i class="bi bi-check-circle-fill"></i>
-              <span>Currently logged in as: <strong>{{ user.first_name|default:user.username }}</strong></span>
-            </div>
-            <div class="d-flex gap-2">
-              <a href="{% url 'user_homepage' %}" class="btn btn-sai w-100 py-2 fw-bold">
-                <i class="bi bi-speedometer2 me-1"></i> Open Customer Dashboard
-              </a>
-              <form method="post" action="{% url 'user_logout' %}" class="m-0">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sai-soft py-2" title="Sign out">
-                  <i class="bi bi-box-arrow-right"></i>
-                </button>
-              </form>
-            </div>
+            <a href="{% url 'user_homepage' %}" class="btn btn-sai w-100">
+              <i class="bi bi-grid-1x2" aria-hidden="true"></i> Open Customer Dashboard
+            </a>
           {% else %}
-            <div class="d-flex gap-2">
-              <a href="{% url 'user_login' %}" class="btn btn-sai w-100 py-2 fw-bold fs-6">
-                <i class="bi bi-box-arrow-in-right me-1"></i> Customer / User Sign In
+            <div class="d-flex gap-2 flex-wrap">
+              <a href="{% url 'user_login' %}" class="btn btn-sai flex-grow-1">
+                <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign In
               </a>
-              <a href="{% url 'register' %}" class="btn btn-sai-soft w-100 py-2 fw-semibold">
-                <i class="bi bi-person-plus me-1"></i> Register Account
+              <a href="{% url 'register' %}" class="btn btn-sai-soft flex-grow-1">
+                <i class="bi bi-person-plus" aria-hidden="true"></i> Create Account
               </a>
             </div>
           {% endif %}
@@ -126,61 +184,42 @@
       </div>
     </div>
 
-    <!-- Bank Login (Bank Administrator Portal) -->
-    <div class="col-lg-6">
-      <div class="sai-card h-100 p-4" style="border: 2px solid rgba(245,158,11,0.35); border-radius: 24px; position:relative; overflow:hidden;">
+    <!-- Staff Console Portal -->
+    <div class="col-lg-6 reveal">
+      <div class="sai-card h-100 p-4 d-flex flex-column" style="border-radius: 24px;">
         <div class="d-flex justify-content-between align-items-start mb-3">
           <div class="d-flex align-items-center gap-3">
-            <span class="icon-ring" style="width: 52px; height: 52px; background: rgba(245,158,11,0.15); color: #d97706; font-size: 1.5rem; border-radius: 16px;">
-              <i class="bi bi-shield-lock-fill"></i>
+            <span class="stat-card__icon is-indigo" style="width: 50px; height: 50px; font-size: 1.4rem; border-radius: 15px;">
+              <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
             </span>
             <div>
-              <span class="badge bg-warning bg-opacity-25 text-warning-emphasis border border-warning border-opacity-50 px-2 py-1 tiny fw-bold text-uppercase">Admin Control Room</span>
-              <h3 class="h4 fw-bold mb-0 mt-1">Bank Login</h3>
+              <span class="badge-pill badge-pill--indigo">Admin Console</span>
+              <h3 class="h4 fw-bold mb-0 mt-1">Bank Operations</h3>
             </div>
           </div>
-          <span class="tiny text-muted"><i class="bi bi-shield-check text-warning"></i> Staff Only</span>
+          <span class="tiny muted"><i class="bi bi-lock me-1" aria-hidden="true"></i>Authorized staff</span>
         </div>
 
-        <p class="text-muted" style="font-size: 0.92rem; line-height: 1.6;">
-          Authorized bank staff console for platform operations: direct customer <strong>Money Deposit Desk</strong>, review and approve customer deposit requests, activate new accounts, loan decision queue, and monitor Gmail OTP settings.
+        <p class="muted mb-3" style="font-size:.92rem;">
+          Dedicated staff console for approving new customer accounts, managing the Money Deposit Desk,
+          reviewing loan applications and KYC documents, resolving disputes, and viewing audit trails.
         </p>
 
-        <!-- Credentials callout -->
-        <div class="p-3 mb-4 rounded-3 d-flex align-items-center justify-content-between" style="background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3);">
-          <div>
-            <span class="tiny text-uppercase fw-bold text-muted d-block">Default Staff Credentials</span>
-            <div class="mt-1">
-              Username: <code class="fw-bold px-2 py-1 rounded bg-dark text-warning">bank</code> &nbsp;
-              Password: <code class="fw-bold px-2 py-1 rounded bg-dark text-warning">bank</code>
-            </div>
-          </div>
-          <span class="badge bg-warning text-dark px-2 py-1 tiny fw-bold">Superuser</span>
+        <div class="note mb-4">
+          <i class="bi bi-shield-check me-1" aria-hidden="true"></i>
+          Staff access requires authorized credentials provided to your team by the project administrator.
+          Every privileged action is logged.
         </div>
 
         <div class="mt-auto">
           {% if user.is_authenticated and user.is_staff %}
-            <div class="p-2 mb-3 rounded bg-warning bg-opacity-15 text-warning-emphasis fw-bold tiny d-flex align-items-center gap-2">
-              <i class="bi bi-shield-check"></i>
-              <span>Logged in as Staff Administrator: <strong>{{ user.username }}</strong></span>
-            </div>
-            <div class="d-flex gap-2">
-              <a href="{% url 'admin_home' %}" class="btn btn-warning text-dark w-100 py-2 fw-bold">
-                <i class="bi bi-shield-lock-fill me-1"></i> Open Bank Admin Console
-              </a>
-              <a href="{% url 'admin_dashboard' %}" class="btn btn-sai-soft py-2 fw-semibold" title="Customer Accounts">
-                <i class="bi bi-people me-1"></i> Customers
-              </a>
-            </div>
+            <a href="{% url 'admin_home' %}" class="btn btn-coral w-100">
+              <i class="bi bi-speedometer2" aria-hidden="true"></i> Open Admin Console
+            </a>
           {% else %}
-            <div class="d-flex gap-2">
-              <a href="{% url 'bank_login' %}" class="btn btn-warning text-dark w-100 py-2 fw-bold fs-6">
-                <i class="bi bi-shield-lock-fill me-1"></i> Bank Admin Login (bank / bank)
-              </a>
-              <a href="{% url 'admin_home' %}" class="btn btn-sai-soft w-100 py-2 fw-semibold">
-                <i class="bi bi-speedometer2 me-1"></i> Console Direct
-              </a>
-            </div>
+            <a href="{% url 'bank_login' %}" class="btn btn-sai-dark w-100">
+              <i class="bi bi-shield-lock" aria-hidden="true"></i> Staff Console Sign In
+            </a>
           {% endif %}
         </div>
       </div>
@@ -188,192 +227,148 @@
   </div>
 </section>
 
-<!-- ========================================================================= -->
-<!-- SECTION: Project Utilities & Tools -->
-<!-- ========================================================================= -->
-<div class="section-head" id="utilities" style="padding-top: 3.5rem;">
-  <span class="eyebrow" style="color: var(--indigo);"><i class="bi bi-tools me-1"></i>Project Modules</span>
-  <h2>Project Utilities &amp; Features</h2>
-  <p class="muted">All core utilities and banking tools built for this project</p>
+<!-- Full Module Directory -->
+<div class="section-head reveal" id="features" style="padding-top: 2rem;">
+  <span class="eyebrow"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> Everything included</span>
+  <h2>Explore AURIS Modules</h2>
+  <p>Jump straight into any feature built for this academic demo.</p>
 </div>
 
-<section class="mb-5">
+<section class="landing-section mb-5">
   <div class="row g-3">
-    <!-- Utility 1: Voice Assistant -->
-    <div class="col-md-6 col-lg-3">
+    <div class="col-md-6 col-lg-3 reveal">
       <div class="stat-card h-100 d-flex flex-column justify-content-between">
         <div>
           <div class="stat-card__top">
-            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 tiny fw-bold">Hands-Free</span>
-            <span class="stat-card__icon"><i class="bi bi-mic-fill"></i></span>
+            <span class="badge-pill" style="font-size:.66rem;">Hands-Free</span>
+            <span class="stat-card__icon"><i class="bi bi-mic-fill" aria-hidden="true"></i></span>
           </div>
-          <h4 class="h6 fw-bold mb-1">AI Voice Assistant</h4>
-          <p class="tiny text-muted mb-3">
-            Multilingual voice banking in <strong>Telugu</strong>, <strong>Hindi</strong>, and <strong>English</strong>. Handles balance checks, transfers, and policy doubts with speech recognition.
-          </p>
+          <h3 class="h6 fw-bold mb-1">AI Voice Assistant</h3>
+          <p class="tiny muted mb-3">Multilingual voice banking in Telugu, Hindi, and English with reactive states and confirmation cards.</p>
         </div>
-        <a href="{% url 'voice_banking' %}" class="btn btn-sai btn-sm w-100">
-          <i class="bi bi-mic me-1"></i> Launch Voice Assistant →
-        </a>
+        <a href="{% url 'voice_banking' %}" class="btn btn-sai btn-sm w-100">Launch Voice →</a>
       </div>
     </div>
 
-    <!-- Utility 2: Bank Admin Deposit Desk -->
-    <div class="col-md-6 col-lg-3">
+    <div class="col-md-6 col-lg-3 reveal">
       <div class="stat-card h-100 d-flex flex-column justify-content-between">
         <div>
           <div class="stat-card__top">
-            <span class="badge bg-warning bg-opacity-25 text-warning-emphasis border border-warning border-opacity-50 tiny fw-bold">Admin Desk</span>
-            <span class="stat-card__icon is-amber"><i class="bi bi-bank2"></i></span>
+            <span class="badge-pill badge-pill--coral" style="font-size:.66rem;">MPIN Guard</span>
+            <span class="stat-card__icon is-coral"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></span>
           </div>
-          <h4 class="h6 fw-bold mb-1">Bank Deposit Desk</h4>
-          <p class="tiny text-muted mb-3">
-            Authorized deposit console on <code>/admin-home/</code> to directly credit customer accounts and approve pending customer online deposit requests.
-          </p>
+          <h3 class="h6 fw-bold mb-1">Send Money Transfer</h3>
+          <p class="tiny muted mb-3">Double-entry P2P transfers with beneficiary checks, daily limits, and MPIN/OTP protection.</p>
         </div>
-        <a href="{% url 'admin_home' %}#deposit-desk" class="btn btn-sai-soft btn-sm w-100">
-          <i class="bi bi-cash-stack me-1"></i> Open Deposit Desk →
-        </a>
+        <a href="{% url 'manual_transfer' %}" class="btn btn-sai-soft btn-sm w-100">Send Money →</a>
       </div>
     </div>
 
-    <!-- Utility 3: Peer-to-Peer Fund Transfer -->
-    <div class="col-md-6 col-lg-3">
+    <div class="col-md-6 col-lg-3 reveal">
       <div class="stat-card h-100 d-flex flex-column justify-content-between">
         <div>
           <div class="stat-card__top">
-            <span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-25 tiny fw-bold">Double-Entry</span>
-            <span class="stat-card__icon is-indigo"><i class="bi bi-arrow-left-right"></i></span>
+            <span class="badge-pill badge-pill--indigo" style="font-size:.66rem;">Grounded RAG</span>
+            <span class="stat-card__icon is-indigo"><i class="bi bi-chat-square-text" aria-hidden="true"></i></span>
           </div>
-          <h4 class="h6 fw-bold mb-1">Send Money Transfer</h4>
-          <p class="tiny text-muted mb-3">
-            Manual and voice-initiated fund transfers with beneficiary verification, daily transfer limit enforcement, and single-use Gmail OTP challenges.
-          </p>
+          <h3 class="h6 fw-bold mb-1">Doubt Centre</h3>
+          <p class="tiny muted mb-3">Ask policy questions and read clear chat replies with exact document source citations.</p>
         </div>
-        <a href="{% url 'manual_transfer' %}" class="btn btn-sai-soft btn-sm w-100">
-          <i class="bi bi-send me-1"></i> Send Money →
-        </a>
+        <a href="{% url 'doubt_center' %}" class="btn btn-sai-soft btn-sm w-100">Ask a Question →</a>
       </div>
     </div>
 
-    <!-- Utility 4: Customer Account Desk & Slide Drawer -->
-    <div class="col-md-6 col-lg-3">
+    <div class="col-md-6 col-lg-3 reveal">
       <div class="stat-card h-100 d-flex flex-column justify-content-between">
         <div>
           <div class="stat-card__top">
-            <span class="badge bg-secondary bg-opacity-25 text-white border border-secondary tiny fw-bold">Customer Desk</span>
-            <span class="stat-card__icon"><i class="bi bi-people-fill"></i></span>
+            <span class="badge-pill" style="font-size:.66rem;">5 Products</span>
+            <span class="stat-card__icon is-amber"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
           </div>
-          <h4 class="h6 fw-bold mb-1">Customer Management</h4>
-          <p class="tiny text-muted mb-3">
-            Staff dashboard to approve registrations, manage accounts, and use the modern slide-out drawer to add amounts with live balance projection.
-          </p>
+          <h3 class="h6 fw-bold mb-1">Loans &amp; EMI Tool</h3>
+          <p class="tiny muted mb-3">Compare Personal, Home, Vehicle, Education, and Gold loans with live EMI range sliders.</p>
         </div>
-        <a href="{% url 'admin_dashboard' %}" class="btn btn-sai-soft btn-sm w-100">
-          <i class="bi bi-people me-1"></i> Manage Customers →
-        </a>
+        <a href="{% url 'loan_portal' %}" class="btn btn-sai-soft btn-sm w-100">Explore Loans →</a>
       </div>
     </div>
 
-    <!-- Utility 5: Grounded RAG Doubt Centre -->
-    <div class="col-md-6 col-lg-3">
+    <div class="col-md-6 col-lg-3 reveal">
       <div class="stat-card h-100 d-flex flex-column justify-content-between">
         <div>
           <div class="stat-card__top">
-            <span class="badge bg-indigo bg-opacity-25 text-indigo border border-indigo border-opacity-25 tiny fw-bold">Grounded RAG</span>
-            <span class="stat-card__icon is-indigo"><i class="bi bi-journal-richtext"></i></span>
+            <span class="badge-pill badge-pill--dark" style="font-size:.66rem;">Passbook</span>
+            <span class="stat-card__icon"><i class="bi bi-journal-text" aria-hidden="true"></i></span>
           </div>
-          <h4 class="h6 fw-bold mb-1">Banking Doubt Centre</h4>
-          <p class="tiny text-muted mb-3">
-            Ask any policy or banking question. The retrieval-augmented engine searches verified bank documents and provides answers with exact source citations.
-          </p>
+          <h3 class="h6 fw-bold mb-1">Statements &amp; History</h3>
+          <p class="tiny muted mb-3">Color-coded credit and debit passbook with running balances and print-friendly statements.</p>
         </div>
-        <a href="{% url 'doubt_center' %}" class="btn btn-sai-soft btn-sm w-100">
-          <i class="bi bi-question-circle me-1"></i> Ask Help Centre →
-        </a>
+        <a href="{% url 'account_statement' %}" class="btn btn-sai-soft btn-sm w-100">View Statement →</a>
       </div>
     </div>
 
-    <!-- Utility 6: Loans Portal & EMI Calculator -->
-    <div class="col-md-6 col-lg-3">
+    <div class="col-md-6 col-lg-3 reveal">
       <div class="stat-card h-100 d-flex flex-column justify-content-between">
         <div>
           <div class="stat-card__top">
-            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 tiny fw-bold">5 Products</span>
-            <span class="stat-card__icon"><i class="bi bi-cash-coin"></i></span>
+            <span class="badge-pill badge-pill--indigo" style="font-size:.66rem;">Gmail OTP</span>
+            <span class="stat-card__icon is-indigo"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
           </div>
-          <h4 class="h6 fw-bold mb-1">Loans Portal &amp; EMI</h4>
-          <p class="tiny text-muted mb-3">
-            Explore Personal, Home, Vehicle, Education, and Gold loans. Calculate monthly EMIs with dynamic sliders, upload KYC documents, and track applications.
-          </p>
+          <h3 class="h6 fw-bold mb-1">Security &amp; MPIN</h3>
+          <p class="tiny muted mb-3">Manage your MPIN with Gmail OTP verification, view your account number via eye toggle, and check login history.</p>
         </div>
-        <a href="{% url 'loan_portal' %}" class="btn btn-sai-soft btn-sm w-100">
-          <i class="bi bi-calculator me-1"></i> Explore Loans &amp; EMI →
-        </a>
+        <a href="{% url 'security_settings' %}" class="btn btn-sai-soft btn-sm w-100">Security Settings →</a>
       </div>
     </div>
 
-    <!-- Utility 7: Account Statement & Passbook -->
-    <div class="col-md-6 col-lg-3">
+    <div class="col-md-6 col-lg-3 reveal">
       <div class="stat-card h-100 d-flex flex-column justify-content-between">
         <div>
           <div class="stat-card__top">
-            <span class="badge bg-dark bg-opacity-25 text-dark border border-secondary tiny fw-bold">Audit Passbook</span>
-            <span class="stat-card__icon is-amber"><i class="bi bi-receipt-cutoff"></i></span>
+            <span class="badge-pill" style="font-size:.66rem;">Admin Desk</span>
+            <span class="stat-card__icon is-amber"><i class="bi bi-bank2" aria-hidden="true"></i></span>
           </div>
-          <h4 class="h6 fw-bold mb-1">Statement &amp; History</h4>
-          <p class="tiny text-muted mb-3">
-            Complete transaction passbook backed by the double-entry ledger. View debit and credit records, running balances, and printable account statements.
-          </p>
+          <h3 class="h6 fw-bold mb-1">Deposit Desk</h3>
+          <p class="tiny muted mb-3">Authorized staff credit accounts and review pending deposit requests in one place.</p>
         </div>
-        <a href="{% url 'account_statement' %}" class="btn btn-sai-soft btn-sm w-100">
-          <i class="bi bi-journal-text me-1"></i> View Statement →
-        </a>
+        <a href="{% url 'admin_home' %}#deposit-desk" class="btn btn-sai-soft btn-sm w-100">Staff Console →</a>
       </div>
     </div>
 
-    <!-- Utility 8: Gmail OTP Security -->
-    <div class="col-md-6 col-lg-3">
+    <div class="col-md-6 col-lg-3 reveal">
       <div class="stat-card h-100 d-flex flex-column justify-content-between">
         <div>
           <div class="stat-card__top">
-            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 tiny fw-bold">Gmail 2FA</span>
-            <span class="stat-card__icon"><i class="bi bi-envelope-check text-success"></i></span>
+            <span class="badge-pill badge-pill--dark" style="font-size:.66rem;">Operations</span>
+            <span class="stat-card__icon"><i class="bi bi-people-fill" aria-hidden="true"></i></span>
           </div>
-          <h4 class="h6 fw-bold mb-1">Gmail OTP Security</h4>
-          <p class="tiny text-muted mb-3">
-            Single-use 6-digit OTP delivery directly to your registered Gmail inbox for logins, fund transfers, disputes, and viewing your full account number.
-          </p>
+          <h3 class="h6 fw-bold mb-1">Customer Directory</h3>
+          <p class="tiny muted mb-3">Approve registrations, inspect balances, and manage accounts with clean slide-out drawers.</p>
         </div>
-        <a href="{% url 'security_settings' %}" class="btn btn-sai-soft btn-sm w-100">
-          <i class="bi bi-shield-check me-1"></i> Security Settings →
-        </a>
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-sai-soft btn-sm w-100">Open Directory →</a>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ========================================================================= -->
-<!-- SECTION: Security & Double-Entry Architecture -->
-<!-- ========================================================================= -->
-<section class="section-head" id="security" style="padding-top: 1rem;">
-  <div class="sai-card" style="padding: 2.2rem; border-radius: 26px;">
+<!-- Security Boundary -->
+<section class="landing-section reveal mb-5" id="security">
+  <div class="sai-card p-4 p-lg-5" style="border-radius: 26px;">
     <div class="row g-4 align-items-center">
       <div class="col-lg-5">
-        <span class="eyebrow">Designed around a strict boundary</span>
-        <h2 class="mt-2 mb-3" style="font-size: 1.8rem;">The AI interprets.<br>The bank decides.</h2>
+        <span class="eyebrow"><i class="bi bi-shield-lock" aria-hidden="true"></i> Strict architecture</span>
+        <h2 class="mt-2 mb-3" style="font-size: 1.85rem; font-weight:800;">The AI interprets.<br>The bank decides.</h2>
         <p class="muted mb-0" style="font-size:.92rem;">
-          Language models and voice commands can only call a strict whitelist of backend tools.
-          They cannot execute SQL, alter account balances, approve loans or bypass authorization.
-          Passwords use Django's PBKDF2 hashing and OTPs are stored only as salted cryptographic digests.
+          Voice commands can only call a strict whitelist of backend tools.
+          No LLM can alter balances, skip ownership checks, or move money without verification.
+          Passwords and MPINs are PBKDF2-hashed; OTPs are stored as salted digests.
         </p>
       </div>
       <div class="col-lg-7">
         <div class="row g-3">
-          <div class="col-sm-6"><div class="note"><strong>AI layer</strong><br>Intent + retrieval, zero direct writes</div></div>
-          <div class="col-sm-6"><div class="note"><strong>Banking service</strong><br>Ownership, transfer limits, risk checks</div></div>
-          <div class="col-sm-6"><div class="note"><strong>OTP service</strong><br>Hashed, bound, single-use Gmail codes</div></div>
-          <div class="col-sm-6"><div class="note"><strong>Ledger</strong><br>Atomic debit and credit double-entry</div></div>
+          <div class="col-sm-6"><div class="note"><strong>AI layer</strong><br>Intent + grounded RAG, zero direct database writes</div></div>
+          <div class="col-sm-6"><div class="note"><strong>Banking service</strong><br>Ownership, transfer limits, and risk validation</div></div>
+          <div class="col-sm-6"><div class="note"><strong>MPIN &amp; Gmail OTP</strong><br>Instant MPIN pay + single-use Gmail verification</div></div>
+          <div class="col-sm-6"><div class="note"><strong>Double-entry ledger</strong><br>Atomic debit and credit entries with audit log</div></div>
         </div>
       </div>
     </div>
@@ -381,19 +376,19 @@
 </section>
 
 <!-- Call to action -->
-<section class="section-head" style="padding-top: 3rem; padding-bottom: 4rem;">
-  <div class="p-4 p-lg-5" style="background: var(--grad-balance); border-radius: 28px; color:#fff; position:relative; overflow:hidden;">
-    <div class="row align-items-center g-4 position-relative" style="z-index:1;">
+<section class="landing-section reveal mb-4">
+  <div class="p-4 p-lg-5" style="background: var(--grad-balance); border-radius: 28px; color:#fff;">
+    <div class="row align-items-center g-4">
       <div class="col-lg-8">
-        <span class="eyebrow" style="color:#6ee7b7;">Academic demonstration</span>
-        <h2 class="mt-2 mb-2" style="font-weight:800; letter-spacing:-.03em;">Experience AI Voice Banking</h2>
-        <p class="mb-0" style="color: rgba(255,255,255,.75); max-width: 38rem;">
-          Sign in as a customer to test voice transfers in Telugu, English or Hindi, or access the Bank Admin console (<code>bank</code>/<code>bank</code>) to credit accounts and manage deposit requests.
+        <span class="eyebrow" style="color:#5eead4;">Ready to listen</span>
+        <h2 class="mt-2 mb-2" style="font-weight:800; letter-spacing:-.03em; color:#fff;">Try speaking to AURIS today</h2>
+        <p class="mb-0" style="color: rgba(226,232,240,.82); max-width: 38rem;">
+          Open a free demo account to explore voice transfers in Telugu, Hindi, and English — or sign in directly to pick up where you left off.
         </p>
       </div>
       <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
-        <a href="{% url 'voice_banking' %}" class="btn btn-sai"><i class="bi bi-mic me-1"></i> Voice Assistant</a>
-        <a href="{% url 'bank_login' %}" class="btn btn-warning text-dark fw-bold"><i class="bi bi-shield-lock me-1"></i> Bank Admin</a>
+        <a href="{% url 'voice_banking' %}" class="btn btn-sai"><i class="bi bi-mic-fill" aria-hidden="true"></i> Launch Voice</a>
+        <a href="{% url 'register' %}" class="btn btn-sai-ghost"><i class="bi bi-person-plus" aria-hidden="true"></i> Register</a>
       </div>
     </div>
   </div>
