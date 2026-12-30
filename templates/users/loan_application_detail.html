@@ -154,6 +154,10 @@
         {% endif %}
 
         {% if application.is_open %}
+        <div class="demo-banner mb-3" role="note">
+          <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+          <div>Academic demo — simulated money only. Upload sample/dummy files only; do not upload real Aadhaar, PAN or bank documents.</div>
+        </div>
         <form method="post" action="{% url 'loan_document_upload' application.reference %}"
               enctype="multipart/form-data" class="row g-2 align-items-end">
           {% csrf_token %}

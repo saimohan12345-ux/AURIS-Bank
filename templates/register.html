@@ -8,6 +8,11 @@
   <h1>Open an account</h1>
   <p class="auth-card__lead">Your account starts with a simulated opening balance after approval.</p>
 
+  <div class="demo-banner mb-3" role="note">
+    <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+    <div>Academic demo — simulated money only. Do not enter real personal, Aadhaar, PAN or bank details.</div>
+  </div>
+
   <form method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
     {% include 'includes/_form_fields.html' with form=form %}
