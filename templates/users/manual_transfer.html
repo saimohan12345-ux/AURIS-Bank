@@ -21,8 +21,8 @@
   <div class="col-lg-7">
     <div class="sai-card">
       <div class="sai-card__head">
-        <div><h2>Transfer details</h2><p>You will confirm with a Gmail OTP code in the next step</p></div>
-        <span class="badge-pill"><i class="bi bi-shield-lock"></i> Secure</span>
+        <div><h2>Transfer details</h2><p>Confirmed with your MPIN (or Gmail OTP if no MPIN is set)</p></div>
+        <span class="security-badge"><i class="bi bi-shield-lock" aria-hidden="true"></i> MPIN / OTP Protected</span>
       </div>
       <div class="sai-card__body">
         <form method="post" novalidate id="transferForm">
@@ -68,12 +68,13 @@
           {% endif %}
 
           <div class="note mb-3">
-            <i class="bi bi-shield-lock me-1"></i>
-            Transfers up to {{ per_transaction_limit|inr }} require 1 OTP. If the transaction exceeds {{ per_transaction_limit|inr }}, it is treated as a huge transaction and sends two OTPs (two-step verification) to your Gmail.
+            <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
+            When you have an MPIN configured, you confirm transfers instantly with your <strong>4–6 digit MPIN</strong> (no email wait).
+            Otherwise, transfers use a single-use Gmail OTP (two OTPs above {{ per_transaction_limit|inr }}).
           </div>
 
-          <button type="submit" class="btn btn-sai w-100" {% if not beneficiaries %}disabled{% endif %}>
-            Review and send code <i class="bi bi-arrow-right ms-1"></i>
+          <button type="submit" class="btn btn-sai w-100" {% if not beneficiaries %}disabled{% endif %} data-loading-text="Validating…">
+            Review &amp; continue <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
           </button>
         </form>
       </div>

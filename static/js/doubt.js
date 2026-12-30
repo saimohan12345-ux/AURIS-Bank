@@ -131,6 +131,22 @@
     } catch (error) { /* unavailable */ }
   }
 
+  function addSkeletonBubble() {
+    if (!chat) return null;
+    const wrap = document.createElement('div');
+    wrap.className = 'chat-bubble is-assistant';
+    wrap.innerHTML =
+      '<div class="chat-bubble__avatar"><i class="bi bi-stars"></i></div>' +
+      '<div class="chat-bubble__body" style="min-width:190px;">' +
+      '<span class="skeleton d-block mb-2" style="width:92%;"></span>' +
+      '<span class="skeleton d-block mb-2" style="width:76%;"></span>' +
+      '<span class="skeleton d-block" style="width:48%;"></span>' +
+      '</div>';
+    chat.appendChild(wrap);
+    chat.scrollTop = chat.scrollHeight;
+    return wrap;
+  }
+
   async function ask(question) {
     question = (question || '').trim();
     if (!question) return;
@@ -140,6 +156,7 @@
     showOtpPanel(false);
     setStatus(ui.retrieving || 'Retrieving approved documents…');
     if (sendButton) sendButton.disabled = true;
+    const skeleton = addSkeletonBubble();
 
     try {
       const response = await fetch(urls.ask, {
@@ -153,6 +170,7 @@
         body: JSON.stringify({ question, lang: langCode }),
       });
       const data = await response.json();
+      if (skeleton) skeleton.remove();
       if (!response.ok) {
         addBubble('assistant', data.message || ui.unavailable || 'The assistant is unavailable right now.');
         setStatus(data.message || ui.unavailable || 'Please try again.');
@@ -166,6 +184,7 @@
           : (ui.limitation || 'No approved source covered this question — the limitation was disclosed.'));
       }
     } catch (error) {
+      if (skeleton) skeleton.remove();
       addBubble('assistant', ui.network_error || 'I could not reach the knowledge base.');
       setStatus(ui.network_error || 'Network error. Please try again.');
     } finally {
