@@ -8,12 +8,12 @@
   <h1>Sign in</h1>
   <p class="auth-card__lead">Fast sign-in using your MPIN (or password for older accounts).</p>
 
-  <div class="btn-group w-100 mb-3" role="group" aria-label="Sign in method">
+  <div class="d-grid gap-2 mb-3" style="grid-template-columns: 1fr 1fr;" role="group" aria-label="Sign in method">
     <button type="button" id="tabMpin" class="btn btn-sm {% if login_mode != 'password' %}btn-sai{% else %}btn-sai-soft{% endif %}">
-      <i class="bi bi-key-fill me-1"></i>MPIN
+      <i class="bi bi-key-fill me-1" aria-hidden="true"></i>MPIN
     </button>
     <button type="button" id="tabPassword" class="btn btn-sm {% if login_mode == 'password' %}btn-sai{% else %}btn-sai-soft{% endif %}">
-      <i class="bi bi-lock me-1"></i>Password
+      <i class="bi bi-lock me-1" aria-hidden="true"></i>Password
     </button>
   </div>
 
