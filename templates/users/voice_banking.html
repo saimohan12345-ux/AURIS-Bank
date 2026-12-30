@@ -2,7 +2,18 @@
 {% load static ui %}
 {% block title %}{{ ui_strings.page_title }} · AURIS Bank{% endblock %}
 {% block page_title %}{{ ui_strings.page_title }}{% endblock %}
-{% block page_subtitle %}{{ ui_strings.page_subtitle }}{% endblock %}
+{% block page_subtitle %}Speak in Telugu, Hindi, or English{% endblock %}
+
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'user_homepage' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Home</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'user_homepage' %}">Home</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Voice Assistant</span>
+  </nav>
+</div>
+{% endblock %}
 
 {% block topbar_actions %}
   <div class="dropdown">
@@ -49,102 +60,44 @@
      data-listening-short="{{ status_labels.listening_short }}"
      data-ui="{{ ui_strings|escapejs }}">
 
-  <div class="page-head">
-    <div>
-      <span class="eyebrow"><i class="bi bi-soundwave" aria-hidden="true"></i> Signature experience · Hands-free banking</span>
-      <h1>{{ ui_strings.talk_heading }}</h1>
-      <p>
-        Balance <strong class="mono-amount">{{ available_balance|inr }}</strong> ·
-        {{ account.masked_number }} · <span id="pageHeadLang">{{ current_bcp47 }}</span>
-      </p>
-    </div>
-    <div class="page-head__actions">
-      <a href="{% url 'doubt_center' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-chat-square-text" aria-hidden="true"></i> {{ ui_strings.type_question }}</a>
-      <a href="{% url 'manual_transfer' %}" class="btn btn-sai btn-sm"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> {{ ui_strings.manual_transfer }}</a>
-    </div>
-  </div>
+  <span id="pageHeadLang" class="visually-hidden">{{ current_bcp47 }}</span>
 
-  <div class="row g-3">
-    <div class="col-lg-7">
-      <section class="voice-stage" aria-label="Voice assistant control">
-        <div class="d-flex flex-wrap align-items-center justify-content-between w-100 gap-2" style="z-index: 2;">
-          <!-- Native-script Language Chips -->
-          <div class="lang-chips" role="group" aria-label="Select speaking language">
-            {% for language in languages %}
-              <button type="button"
-                      class="lang-chip {% if language.code == current_lang %}is-active{% endif %}"
-                      data-lang-chip="{{ language.code }}"
-                      aria-pressed="{% if language.code == current_lang %}true{% else %}false{% endif %}">
-                {% if language.code == 'te' %}తెలుగు{% elif language.code == 'hi' %}हिन्दी{% else %}English{% endif %}
-              </button>
-            {% endfor %}
+  <!-- Thumb-First Layout: Transcript & Inline Confirmation ABOVE, Mic Controls BELOW on mobile -->
+  <div class="ux-voice-layout">
+    <!-- Conversation + Inline Confirmation / MPIN / OTP -->
+    <div class="d-flex flex-column gap-3">
+      <div class="sai-card ux-voice-chat-card">
+        <div class="sai-card__head">
+          <div>
+            <h2>{{ ui_strings.conversation_heading }}</h2>
+            <p>Balance <strong class="mono-amount">{{ available_balance|inr }}</strong> · {{ account.masked_number }}</p>
           </div>
-
-          <!-- Hidden accessible select kept synced for voice.js compatibility -->
-          <label for="stageLangSelect" class="visually-hidden" id="speakingLangText">{{ ui_strings.speaking_language|default:"Speaking Language" }}:</label>
-          <select id="stageLangSelect" class="visually-hidden" aria-hidden="true" tabindex="-1">
-            {% for language in languages %}
-              <option value="{{ language.code }}" data-bcp47="{{ language.bcp47 }}" {% if language.code == current_lang %}selected{% endif %}>
-                {{ language.label }} ({{ language.bcp47 }})
-              </option>
-            {% endfor %}
-          </select>
-
-          <div class="d-flex align-items-center gap-2">
-            <button type="button" class="btn btn-sm btn-outline-light d-inline-flex align-items-center gap-2" id="handsFreeToggle" aria-pressed="false" style="padding: 0.3rem 0.85rem; font-size: 0.78rem; backdrop-filter: blur(4px);">
-              <i class="bi bi-broadcast" id="handsFreeIcon" aria-hidden="true"></i>
-              <span id="handsFreeLabel">{{ ui_strings.hands_free_off|default:"Hands-Free: OFF" }}</span>
-            </button>
-          </div>
+          <span class="badge-pill"><i class="bi bi-lightning-charge" aria-hidden="true"></i> Live</span>
         </div>
-
-        <div id="handsFreeBanner" class="py-1 px-3 mt-2 tiny d-none w-100 text-center" style="background: rgba(20, 217, 190, 0.18); border: 1px solid rgba(20, 217, 190, 0.42); color: #a7f3d0; border-radius: 999px; z-index: 2;">
-          <i class="bi bi-broadcast me-1" aria-hidden="true"></i>
-          <strong id="handsFreeBannerText">{{ ui_strings.hands_free_banner|default:"Hands-Free Mode Active: Speak naturally without tapping." }}</strong>
-        </div>
-
-        <!-- 5-State Reactive Mic Orb -->
-        <div class="voice-orb-wrap">
-          <button type="button" class="voice-orb" id="voiceOrb" aria-label="Start or stop voice recording" aria-pressed="false">
-            <i class="bi bi-mic-fill" aria-hidden="true"></i>
-            <div class="orb-eq" aria-hidden="true">
-              <span></span><span></span><span></span><span></span><span></span>
+        <div class="sai-card__body d-flex flex-column flex-grow-1">
+          <div class="chat-stream flex-grow-1" id="voiceChat" aria-live="polite">
+            <div class="chat-bubble is-assistant">
+              <div class="chat-bubble__avatar"><i class="bi bi-stars" aria-hidden="true"></i></div>
+              <div class="chat-bubble__body">{{ greeting }}<div class="chat-bubble__time">Ready</div></div>
             </div>
-          </button>
+            {% for conversation in conversations %}
+              <div class="chat-bubble is-user">
+                <div class="chat-bubble__avatar"><i class="bi bi-person" aria-hidden="true"></i></div>
+                <div class="chat-bubble__body">{{ conversation.question }}<div class="chat-bubble__time">{{ conversation.created_at|date:"d M, H:i" }}</div></div>
+              </div>
+              <div class="chat-bubble is-assistant">
+                <div class="chat-bubble__avatar"><i class="bi bi-stars" aria-hidden="true"></i></div>
+                <div class="chat-bubble__body">{{ conversation.answer }}<div class="chat-bubble__time">{{ conversation.created_at|date:"d M, H:i" }}</div></div>
+              </div>
+            {% endfor %}
+          </div>
         </div>
-
-        <div class="voice-status" id="voiceStatus" role="status" aria-live="polite">
-          <span class="dot"></span>{{ status_labels.idle }}
-        </div>
-
-        <p class="voice-transcript is-muted" id="voiceTranscript">
-          Try “{{ suggestions.0 }}” or “{{ suggestions.1 }}.”
-        </p>
-
-        <div class="voice-chips" id="voiceChips" aria-label="Suggested commands">
-          {% for suggestion in suggestions %}
-            <button type="button" class="voice-chip" data-voice-suggestion="{{ suggestion }}">{{ suggestion }}</button>
-          {% endfor %}
-        </div>
-
-        <form class="voice-stage__foot" id="voiceForm" autocomplete="off" data-no-loading="true">
-          <label class="visually-hidden" for="voiceInput">{{ ui_strings.type_label }}</label>
-          <input class="form-control" id="voiceInput" placeholder="{{ ui_strings.type_placeholder }}" maxlength="500">
-          <button class="voice-send" id="voiceSend" type="submit" aria-label="Send command">
-            <i class="bi bi-arrow-up" aria-hidden="true"></i>
-          </button>
-        </form>
-      </section>
-
-      <div class="alert-sai is-warning mt-2 d-none" id="micWarning" role="alert">
-        <i class="bi bi-mic-mute" aria-hidden="true"></i>
-        <div>{{ ui_strings.type_hint }}</div>
       </div>
 
-      <div class="sai-card mt-3" id="voiceAction"></div>
+      <div id="voiceAction"></div>
 
-      <!-- Verification / Confirmation Card -->
-      <div class="sai-card mt-3">
+      <!-- Inline Confirmation / MPIN / 6-Box OTP (stays right inside Voice page) -->
+      <div class="sai-card">
         <div class="sai-card__head">
           <div>
             <h2 id="otpHeading">{{ ui_strings.confirm_heading }}</h2>
@@ -153,21 +106,19 @@
           <span class="security-badge"><i class="bi bi-shield-lock" aria-hidden="true"></i> Protected</span>
         </div>
         <div class="sai-card__body">
-          <!-- Animated success state shown briefly after verified transfer -->
           <div class="text-center py-3 d-none" id="voiceSuccessCard" role="status" aria-live="polite">
             <svg class="success-tick" viewBox="0 0 52 52" aria-hidden="true">
               <circle cx="26" cy="26" r="24"/>
               <path d="M15 27l7 7 15-15"/>
             </svg>
-            <h3 class="h6 fw-bold mb-1">Verified &amp; completed</h3>
-            <p class="tiny muted mb-0" id="voiceSuccessText">Your transaction has been recorded in the ledger.</p>
+            <h3 class="h6 fw-bold mb-1">Done!</h3>
+            <p class="tiny muted mb-0" id="voiceSuccessText">Your transaction has been completed.</p>
           </div>
 
           <div class="otp-panel" id="otpPanel">
             <form id="otpForm" novalidate data-no-loading="true">
               <div id="otpSingleGroup">
                 <label class="form-label d-block text-center" id="otpInputLabel" for="otpInput">{{ ui_strings.otp_label }}</label>
-                <!-- 6-box enhancer shown for 6-digit Gmail OTP; hidden for 4-6 digit MPIN -->
                 <div class="otp-boxes d-none" id="voiceOtpBoxes" data-otp-target="#otpInput" data-otp-length="6"></div>
                 <div class="d-flex gap-2 justify-content-center flex-wrap">
                   <input class="form-control otp-input" id="otpInput" type="password" inputmode="numeric"
@@ -200,77 +151,93 @@
                   <i class="bi bi-shield-check me-1" aria-hidden="true"></i> Verify Both OTPs
                 </button>
               </div>
-              <div class="form-text mt-2 text-center" id="otpError">
-                {{ ui_strings.otp_note }}
-              </div>
+              <div class="form-text mt-2 text-center" id="otpError">{{ ui_strings.otp_note }}</div>
             </form>
           </div>
 
-          <div class="text-center py-3" id="otpPlaceholder">
-            <div class="icon-ring mx-auto mb-2"><i class="bi bi-shield-check" aria-hidden="true"></i></div>
-            <p class="tiny muted mb-0">{{ ui_strings.no_transfer_waiting }}</p>
+          <div class="text-center py-2" id="otpPlaceholder">
+            <p class="tiny muted mb-0">
+              <i class="bi bi-shield-check text-success me-1" aria-hidden="true"></i>
+              When you ask to send money, confirmation appears right here.
+            </p>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="col-lg-5">
-      <div class="sai-card h-100 d-flex flex-column">
-        <div class="sai-card__head">
-          <div><h2>{{ ui_strings.conversation_heading }}</h2><p>{{ ui_strings.conversation_sub }}</p></div>
-          <span class="badge-pill"><i class="bi bi-lightning-charge" aria-hidden="true"></i> Live</span>
-        </div>
-        <div class="sai-card__body d-flex flex-column" style="min-height: 440px;">
-          <div class="chat-stream" id="voiceChat" aria-live="polite">
-            <div class="chat-bubble is-assistant">
-              <div class="chat-bubble__avatar"><i class="bi bi-stars" aria-hidden="true"></i></div>
-              <div class="chat-bubble__body">{{ greeting }}<div class="chat-bubble__time">Ready</div></div>
-            </div>
-            {% for conversation in conversations %}
-              <div class="chat-bubble is-user">
-                <div class="chat-bubble__avatar"><i class="bi bi-person" aria-hidden="true"></i></div>
-                <div class="chat-bubble__body">{{ conversation.question }}<div class="chat-bubble__time">{{ conversation.created_at|date:"d M, H:i" }}</div></div>
-              </div>
-              <div class="chat-bubble is-assistant">
-                <div class="chat-bubble__avatar"><i class="bi bi-stars" aria-hidden="true"></i></div>
-                <div class="chat-bubble__body">{{ conversation.answer }}<div class="chat-bubble__time">{{ conversation.created_at|date:"d M, H:i" }}</div></div>
-              </div>
+    <!-- Mic Stage: Language ABOVE mic, Large Centered Orb, Suggestion Chips BELOW mic -->
+    <div class="ux-voice-controls">
+      <section class="voice-stage ux-voice-stage-thumb" aria-label="Voice controls">
+        <!-- Language selector directly above mic -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between w-100 gap-2" style="z-index: 2;">
+          <div class="lang-chips" role="group" aria-label="Select speaking language">
+            {% for language in languages %}
+              <button type="button"
+                      class="lang-chip {% if language.code == current_lang %}is-active{% endif %}"
+                      data-lang-chip="{{ language.code }}"
+                      aria-pressed="{% if language.code == current_lang %}true{% else %}false{% endif %}">
+                {% if language.code == 'te' %}తెలుగు{% elif language.code == 'hi' %}हिन्दी{% else %}English{% endif %}
+              </button>
             {% endfor %}
           </div>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <div class="row g-3 mt-1">
-    <div class="col-md-4">
-      <div class="sai-card h-100">
-        <div class="sai-card__body">
-          <span class="stat-card__icon mb-2"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
-          <h3 style="font-size:.92rem; font-weight:700;">No AI money movement</h3>
-          <p class="tiny muted mb-0">The assistant prepares a transfer only. Your banking service validates ownership, limits, and MPIN/OTP before the ledger posts.</p>
+          <label for="stageLangSelect" class="visually-hidden" id="speakingLangText">{{ ui_strings.speaking_language|default:"Speaking Language" }}:</label>
+          <select id="stageLangSelect" class="visually-hidden" aria-hidden="true" tabindex="-1">
+            {% for language in languages %}
+              <option value="{{ language.code }}" data-bcp47="{{ language.bcp47 }}" {% if language.code == current_lang %}selected{% endif %}>
+                {{ language.label }} ({{ language.bcp47 }})
+              </option>
+            {% endfor %}
+          </select>
         </div>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="sai-card h-100">
-        <div class="sai-card__body">
-          <span class="stat-card__icon is-indigo mb-2"><i class="bi bi-journal-check" aria-hidden="true"></i></span>
-          <h3 style="font-size:.92rem; font-weight:700;">Grounded answers</h3>
-          <p class="tiny muted mb-0">Policy questions are answered from the approved knowledge base with sources. Unsupported questions are disclosed, never invented.</p>
+
+        <button type="button" class="btn btn-sm btn-outline-light mt-2 d-inline-flex align-items-center gap-2" id="handsFreeToggle" aria-pressed="false" style="padding: 0.3rem 0.9rem; font-size: 0.78rem; z-index:2;">
+          <i class="bi bi-broadcast" id="handsFreeIcon" aria-hidden="true"></i>
+          <span id="handsFreeLabel">{{ ui_strings.hands_free_off|default:"Hands-Free: OFF" }}</span>
+        </button>
+
+        <div id="handsFreeBanner" class="py-1 px-3 mt-2 tiny d-none w-100 text-center" style="background: rgba(20, 217, 190, 0.18); border: 1px solid rgba(20, 217, 190, 0.42); color: #a7f3d0; border-radius: 999px; z-index: 2;">
+          <i class="bi bi-broadcast me-1" aria-hidden="true"></i>
+          <strong id="handsFreeBannerText">{{ ui_strings.hands_free_banner|default:"Hands-Free Mode Active: Speak naturally." }}</strong>
         </div>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="sai-card h-100">
-        <div class="sai-card__body">
-          <span class="stat-card__icon is-amber mb-2"><i class="bi bi-mic" aria-hidden="true"></i></span>
-          <h3 style="font-size:.92rem; font-weight:700;">Browser speech</h3>
-          <p class="tiny muted mb-0">
-            {% if server_stt_available %}Server-side transcription is also available as fallback.{% else %}Speech-to-text uses your browser; no audio is stored.{% endif %}
-            You can always type instead.
-          </p>
+
+        <!-- Centered Thumb-Reach Mic Orb -->
+        <div class="voice-orb-wrap">
+          <button type="button" class="voice-orb" id="voiceOrb" aria-label="Start or stop voice recording" aria-pressed="false">
+            <i class="bi bi-mic-fill" aria-hidden="true"></i>
+            <div class="orb-eq" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </button>
         </div>
+
+        <div class="voice-status" id="voiceStatus" role="status" aria-live="polite">
+          <span class="dot"></span>{{ status_labels.idle }}
+        </div>
+
+        <p class="voice-transcript is-muted mb-0" id="voiceTranscript" style="font-size:.86rem;">
+          Tap the mic &amp; speak
+        </p>
+
+        <!-- Suggestion chips directly BELOW mic -->
+        <div class="voice-chips mt-3" id="voiceChips" aria-label="Suggested commands">
+          {% for suggestion in suggestions %}
+            <button type="button" class="voice-chip" data-voice-suggestion="{{ suggestion }}">{{ suggestion }}</button>
+          {% endfor %}
+        </div>
+
+        <form class="voice-stage__foot mt-3" id="voiceForm" autocomplete="off" data-no-loading="true">
+          <label class="visually-hidden" for="voiceInput">{{ ui_strings.type_label }}</label>
+          <input class="form-control" id="voiceInput" placeholder="{{ ui_strings.type_placeholder }}" maxlength="500">
+          <button class="voice-send" id="voiceSend" type="submit" aria-label="Send command" style="width:46px; height:46px;">
+            <i class="bi bi-arrow-up" aria-hidden="true"></i>
+          </button>
+        </form>
+      </section>
+
+      <div class="alert-sai is-warning mt-2 d-none" id="micWarning" role="alert">
+        <i class="bi bi-mic-mute" aria-hidden="true"></i>
+        <div>{{ ui_strings.type_hint }}</div>
       </div>
     </div>
   </div>
