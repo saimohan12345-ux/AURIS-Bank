@@ -20,59 +20,52 @@
 <a href="#mainContent" class="skip-link">Skip to main content</a>
 <div class="app-shell">
 
-  <aside class="sidebar" id="appSidebar" aria-label="Account navigation">
+  <!-- Simplified Customer Sidebar: 5 core items + collapsible "More" -->
+  <aside class="sidebar" id="appSidebar" aria-label="Customer navigation">
     <a class="sidebar__brand" href="{% url 'user_homepage' %}">
       <span class="brand-mark"><i class="bi bi-bank2" aria-hidden="true"></i></span>
       <span class="brand-name">AURIS<small>VOICE BANKING</small></span>
     </a>
 
-    <div class="sidebar__label">Banking</div>
-    <nav class="side-nav" aria-label="Banking">
+    <nav class="side-nav mt-2" aria-label="Primary">
       <a class="side-nav__link {% if request.resolver_match.url_name == 'user_homepage' %}is-active{% endif %}" href="{% url 'user_homepage' %}">
-        <i class="bi bi-grid-1x2" aria-hidden="true"></i> Overview
+        <i class="bi bi-house-door" aria-hidden="true"></i> Home
       </a>
       <a class="side-nav__link {% if request.resolver_match.url_name == 'voice_banking' %}is-active{% endif %}" href="{% url 'voice_banking' %}">
-        <i class="bi bi-mic" aria-hidden="true"></i> Voice assistant
+        <i class="bi bi-mic-fill" aria-hidden="true"></i> Voice Assistant
         <span class="side-nav__badge">AI</span>
       </a>
-      <a class="side-nav__link {% if request.resolver_match.url_name == 'manual_transfer' or request.resolver_match.url_name == 'add_beneficiary' %}is-active{% endif %}" href="{% url 'manual_transfer' %}">
-        <i class="bi bi-arrow-left-right" aria-hidden="true"></i> Fund transfer
+      <a class="side-nav__link {% if request.resolver_match.url_name == 'manual_transfer' or request.resolver_match.url_name == 'add_beneficiary' or request.resolver_match.url_name == 'transfer_otp' %}is-active{% endif %}" href="{% url 'manual_transfer' %}">
+        <i class="bi bi-send" aria-hidden="true"></i> Send Money
       </a>
-      <a class="side-nav__link {% if request.resolver_match.url_name == 'transaction_history' or request.resolver_match.url_name == 'transaction_detail' or request.resolver_match.url_name == 'transfer_otp' %}is-active{% endif %}" href="{% url 'transaction_history' %}">
-        <i class="bi bi-clock-history" aria-hidden="true"></i> Transactions
-      </a>
-      <a class="side-nav__link {% if 'dispute' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'dispute_list' %}">
-        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Disputes
-      </a>
-      <a class="side-nav__link {% if request.resolver_match.url_name == 'account_statement' %}is-active{% endif %}" href="{% url 'account_statement' %}">
+      <a class="side-nav__link {% if request.resolver_match.url_name == 'account_statement' or request.resolver_match.url_name == 'transaction_history' or request.resolver_match.url_name == 'transaction_detail' %}is-active{% endif %}" href="{% url 'account_statement' %}">
         <i class="bi bi-journal-text" aria-hidden="true"></i> Statement
       </a>
-    </nav>
 
-    <div class="sidebar__label">Grow &amp; get help</div>
-    <nav class="side-nav" aria-label="Loans and help">
-      <a class="side-nav__link {% if 'loan' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'loan_portal' %}">
-        <i class="bi bi-cash-coin" aria-hidden="true"></i> Loan portal
-      </a>
-      <a class="side-nav__link {% if request.resolver_match.url_name == 'doubt_center' %}is-active{% endif %}" href="{% url 'doubt_center' %}">
-        <i class="bi bi-chat-square-text" aria-hidden="true"></i> Doubt centre
-      </a>
-    </nav>
-
-    <div class="sidebar__label">Account</div>
-    <nav class="side-nav" aria-label="Account settings">
-      <a class="side-nav__link {% if request.resolver_match.url_name == 'security_settings' or request.resolver_match.url_name == 'change_password' %}is-active{% endif %}" href="{% url 'security_settings' %}">
-        <i class="bi bi-shield-check" aria-hidden="true"></i> Security
-      </a>
-      <a class="side-nav__link {% if request.resolver_match.url_name == 'profile_settings' %}is-active{% endif %}" href="{% url 'profile_settings' %}">
-        <i class="bi bi-person-gear" aria-hidden="true"></i> Profile
-      </a>
-      {% if user.is_staff %}
-        <a class="side-nav__link" href="{% url 'admin_home' %}">
-          <i class="bi bi-sliders" aria-hidden="true"></i> Admin console
-          {% if nav_pending_notifications %}<span class="side-nav__badge">{{ nav_pending_notifications }}</span>{% endif %}
-        </a>
-      {% endif %}
+      <!-- Secondary items grouped under "More" -->
+      <div class="mt-2 pt-2" style="border-top: 1px solid rgba(255,255,255,.08);">
+        <button type="button" class="side-more-toggle" data-more-toggle aria-expanded="false" aria-controls="sidebarMoreMenu">
+          <i class="bi bi-grid" aria-hidden="true"></i> More
+          <i class="bi bi-chevron-down chev" aria-hidden="true"></i>
+        </button>
+        <div class="side-more-menu d-none" id="sidebarMoreMenu">
+          <a class="side-nav__link {% if 'loan' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'loan_portal' %}">
+            <i class="bi bi-cash-coin" aria-hidden="true"></i> Loans
+          </a>
+          <a class="side-nav__link {% if request.resolver_match.url_name == 'doubt_center' %}is-active{% endif %}" href="{% url 'doubt_center' %}">
+            <i class="bi bi-question-circle" aria-hidden="true"></i> Help Centre
+          </a>
+          <a class="side-nav__link {% if 'dispute' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'dispute_list' %}">
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Disputes
+          </a>
+          <a class="side-nav__link {% if request.resolver_match.url_name == 'security_settings' or request.resolver_match.url_name == 'change_password' %}is-active{% endif %}" href="{% url 'security_settings' %}">
+            <i class="bi bi-shield-check" aria-hidden="true"></i> Security &amp; MPIN
+          </a>
+          <a class="side-nav__link {% if request.resolver_match.url_name == 'profile_settings' %}is-active{% endif %}" href="{% url 'profile_settings' %}">
+            <i class="bi bi-person-gear" aria-hidden="true"></i> Profile &amp; Account #
+          </a>
+        </div>
+      </div>
     </nav>
 
     <div class="sidebar__footer">
@@ -84,7 +77,7 @@
         {% endif %}
         <div class="sidebar-profile__meta">
           <strong>{{ user.banking_profile.name|default:user.username }}</strong>
-          <span>{{ nav_account.masked_number|default:"Simulated account" }}</span>
+          <span>{{ nav_account.masked_number|default:"Demo account" }}</span>
         </div>
         <form method="post" action="{% url 'user_logout' %}" class="ms-auto" data-no-loading="true">
           {% csrf_token %}
@@ -94,7 +87,7 @@
         </form>
       </div>
       <p class="sidebar-note">
-        Academic demo · Simulated money only.<br>No real funds are held.
+        Academic demo · Simulated money only.
       </p>
     </div>
   </aside>
@@ -103,17 +96,17 @@
 
   <div class="app-main">
     <header class="topbar">
-      <button class="btn-icon sidebar-toggle" type="button" data-sidebar-toggle aria-label="Open navigation">
+      <button class="btn-icon sidebar-toggle" type="button" data-sidebar-toggle aria-label="Open menu">
         <i class="bi bi-list" aria-hidden="true"></i>
       </button>
       <div class="topbar__title">
-        <h1>{% block page_title %}Overview{% endblock %}</h1>
-        <span>{% block page_subtitle %}Your simulated banking workspace{% endblock %}</span>
+        <h1>{% block page_title %}Home{% endblock %}</h1>
+        <span>{% block page_subtitle %}Your demo banking account{% endblock %}</span>
       </div>
       <div class="topbar__actions">
         {% block topbar_actions %}{% endblock %}
         {% if nav_available_balance is not None %}
-          <span class="balance-chip d-none d-md-inline-flex">
+          <span class="balance-chip d-none d-lg-inline-flex">
             <i class="bi bi-wallet2" aria-hidden="true"></i>
             <span data-balance-value>{{ nav_available_balance|inr }}</span>
           </span>
@@ -122,46 +115,68 @@
           <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
           <i class="bi bi-sun-fill" aria-hidden="true"></i>
         </button>
-        <a class="btn-icon d-none d-sm-inline-flex" href="{% url 'security_settings' %}" title="Security settings" aria-label="Security settings">
-          <i class="bi bi-shield-check" aria-hidden="true"></i>
-        </a>
-        <a href="{% url 'profile_settings' %}" aria-label="Profile settings">
-          {% if user.banking_profile.image|image_available %}
-            <img class="avatar avatar--sm" src="{{ user.banking_profile.image.url }}" alt="">
-          {% else %}
-            <span class="avatar avatar--sm">{{ user.banking_profile.name|default:user.username|initials }}</span>
-          {% endif %}
-        </a>
+        <div class="dropdown">
+          <button class="btn-icon p-0 border-0 bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+            {% if user.banking_profile.image|image_available %}
+              <img class="avatar avatar--sm" src="{{ user.banking_profile.image.url }}" alt="">
+            {% else %}
+              <span class="avatar avatar--sm">{{ user.banking_profile.name|default:user.username|initials }}</span>
+            {% endif %}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header">{{ user.banking_profile.name|default:user.username }}</h6></li>
+            <li><a class="dropdown-item" href="{% url 'profile_settings' %}"><i class="bi bi-person-gear me-2" aria-hidden="true"></i>Profile &amp; Account #</a></li>
+            <li><a class="dropdown-item" href="{% url 'security_settings' %}"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Security &amp; MPIN</a></li>
+            <li><a class="dropdown-item" href="{% url 'loan_portal' %}"><i class="bi bi-cash-coin me-2" aria-hidden="true"></i>Loans</a></li>
+            <li><a class="dropdown-item" href="{% url 'doubt_center' %}"><i class="bi bi-question-circle me-2" aria-hidden="true"></i>Help Centre</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{% url 'user_logout' %}" class="m-0" data-no-loading="true">
+                {% csrf_token %}
+                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Log out</button>
+              </form>
+            </li>
+          </ul>
+        </div>
       </div>
     </header>
 
     <main class="app-content" id="mainContent">
+      {% block back_bar %}{% endblock %}
       {% include 'includes/_messages.html' %}
       {% block content %}{% endblock %}
     </main>
   </div>
 </div>
 
-<!-- Mobile bottom navigation bar for customers -->
-<nav class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+<!-- Persistent global Voice quick-action button (desktop customer pages; hidden on /voice/ itself) -->
+{% if request.resolver_match.url_name != 'voice_banking' %}
+<a href="{% url 'voice_banking' %}" class="ux-fab-voice no-print" aria-label="Open Voice Assistant">
+  <i class="bi bi-mic-fill" aria-hidden="true"></i>
+  <span>Voice</span>
+</a>
+{% endif %}
+
+<!-- Customer Mobile Bottom Navigation (5 items, Voice centered for thumb reach) -->
+<nav class="mobile-bottom-nav" aria-label="Mobile navigation">
   <a href="{% url 'user_homepage' %}" class="{% if request.resolver_match.url_name == 'user_homepage' %}is-active{% endif %}">
-    <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+    <i class="bi bi-house-door" aria-hidden="true"></i>
     <span>Home</span>
   </a>
-  <a href="{% url 'manual_transfer' %}" class="{% if request.resolver_match.url_name == 'manual_transfer' %}is-active{% endif %}">
-    <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
-    <span>Transfer</span>
+  <a href="{% url 'manual_transfer' %}" class="{% if request.resolver_match.url_name == 'manual_transfer' or request.resolver_match.url_name == 'add_beneficiary' %}is-active{% endif %}">
+    <i class="bi bi-send" aria-hidden="true"></i>
+    <span>Send</span>
   </a>
   <a href="{% url 'voice_banking' %}" aria-label="Voice assistant" class="{% if request.resolver_match.url_name == 'voice_banking' %}is-active{% endif %}">
     <span class="nav-mic"><i class="bi bi-mic-fill" aria-hidden="true"></i></span>
     <span>Voice</span>
   </a>
-  <a href="{% url 'loan_portal' %}" class="{% if 'loan' in request.resolver_match.url_name %}is-active{% endif %}">
-    <i class="bi bi-cash-coin" aria-hidden="true"></i>
-    <span>Loans</span>
+  <a href="{% url 'account_statement' %}" class="{% if request.resolver_match.url_name == 'account_statement' or request.resolver_match.url_name == 'transaction_history' %}is-active{% endif %}">
+    <i class="bi bi-journal-text" aria-hidden="true"></i>
+    <span>Statement</span>
   </a>
-  <button type="button" data-sidebar-toggle aria-label="Open menu">
-    <i class="bi bi-list" aria-hidden="true"></i>
+  <button type="button" data-sidebar-toggle aria-label="More options">
+    <i class="bi bi-grid" aria-hidden="true"></i>
     <span>More</span>
   </button>
 </nav>

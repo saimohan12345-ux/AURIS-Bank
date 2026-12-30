@@ -128,7 +128,8 @@
   </article>
 </section>
 
-<!-- Portals Section -->
+<!-- Portals Section (hidden when already signed in) -->
+{% if not user.is_authenticated %}
 <div class="section-head reveal" id="portals" style="padding-top: 1.5rem;">
   <span class="eyebrow"><i class="bi bi-door-open" aria-hidden="true"></i> Direct access</span>
   <h2>Customer &amp; Staff Portals</h2>
@@ -154,7 +155,7 @@
         </div>
 
         <p class="muted mb-3" style="font-size:.92rem;">
-          Check balances with one-tap eye reveal, transfer funds using your MPIN, speak with the
+          Check balances with one-tap eye reveal, send money using your MPIN, speak with the
           multilingual AI voice assistant, apply for loans, and download printable statements.
         </p>
 
@@ -166,20 +167,14 @@
         </div>
 
         <div class="mt-auto">
-          {% if user.is_authenticated and not user.is_staff %}
-            <a href="{% url 'user_homepage' %}" class="btn btn-sai w-100">
-              <i class="bi bi-grid-1x2" aria-hidden="true"></i> Open Customer Dashboard
+          <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'user_login' %}" class="btn btn-sai flex-grow-1">
+              <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign In
             </a>
-          {% else %}
-            <div class="d-flex gap-2 flex-wrap">
-              <a href="{% url 'user_login' %}" class="btn btn-sai flex-grow-1">
-                <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign In
-              </a>
-              <a href="{% url 'register' %}" class="btn btn-sai-soft flex-grow-1">
-                <i class="bi bi-person-plus" aria-hidden="true"></i> Create Account
-              </a>
-            </div>
-          {% endif %}
+            <a href="{% url 'register' %}" class="btn btn-sai-soft flex-grow-1">
+              <i class="bi bi-person-plus" aria-hidden="true"></i> Create Account
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -201,7 +196,7 @@
         </div>
 
         <p class="muted mb-3" style="font-size:.92rem;">
-          Dedicated staff console for approving new customer accounts, managing the Money Deposit Desk,
+          Dedicated staff console for approving new customer accounts, managing the Deposit Desk,
           reviewing loan applications and KYC documents, resolving disputes, and viewing audit trails.
         </p>
 
@@ -212,20 +207,15 @@
         </div>
 
         <div class="mt-auto">
-          {% if user.is_authenticated and user.is_staff %}
-            <a href="{% url 'admin_home' %}" class="btn btn-coral w-100">
-              <i class="bi bi-speedometer2" aria-hidden="true"></i> Open Admin Console
-            </a>
-          {% else %}
-            <a href="{% url 'bank_login' %}" class="btn btn-sai-dark w-100">
-              <i class="bi bi-shield-lock" aria-hidden="true"></i> Staff Console Sign In
-            </a>
-          {% endif %}
+          <a href="{% url 'bank_login' %}" class="btn btn-sai-dark w-100">
+            <i class="bi bi-shield-lock" aria-hidden="true"></i> Staff Console Sign In
+          </a>
         </div>
       </div>
     </div>
   </div>
 </section>
+{% endif %}
 
 <!-- Full Module Directory -->
 <div class="section-head reveal" id="features" style="padding-top: 2rem;">

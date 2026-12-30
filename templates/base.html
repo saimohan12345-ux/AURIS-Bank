@@ -29,10 +29,8 @@
 
     <nav class="public-nav d-none d-lg-flex" aria-label="Primary">
       <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">Home</a>
-      <a href="{% url 'voice_banking' %}"><i class="bi bi-mic me-1" aria-hidden="true"></i>Voice assistant</a>
-      <a href="{% url 'home' %}#portals">Portals</a>
-      <a href="{% url 'home' %}#features">Features</a>
-      <a href="{% url 'doubt_center' %}">Help centre</a>
+      <a href="{% url 'voice_banking' %}"><i class="bi bi-mic me-1" aria-hidden="true"></i>Voice</a>
+      <a href="{% url 'doubt_center' %}">Help</a>
       <a href="{% url 'loan_portal' %}">Loans</a>
     </nav>
 
@@ -42,23 +40,19 @@
         <i class="bi bi-sun-fill" aria-hidden="true"></i>
       </button>
 
-      <a href="{% url 'bank_login' %}" class="btn btn-sai-soft btn-sm d-none d-sm-inline-flex" title="Staff console">
-        <i class="bi bi-shield-lock" aria-hidden="true"></i><span>Staff</span>
-      </a>
-
       {% if user.is_authenticated %}
         {% if user.is_staff %}
           <a href="{% url 'admin_home' %}" class="btn btn-coral btn-sm">
-            <i class="bi bi-speedometer2" aria-hidden="true"></i><span>Admin</span>
+            <i class="bi bi-speedometer2" aria-hidden="true"></i><span>Admin Console</span>
           </a>
         {% else %}
           <a href="{% url 'user_homepage' %}" class="btn btn-sai btn-sm">
-            <i class="bi bi-person-circle" aria-hidden="true"></i><span>Dashboard</span>
+            <i class="bi bi-grid-1x2" aria-hidden="true"></i><span>My Dashboard</span>
           </a>
         {% endif %}
       {% else %}
         <a href="{% url 'user_login' %}" class="btn btn-sai-soft btn-sm">Sign in</a>
-        <a href="{% url 'register' %}" class="btn btn-sai btn-sm d-none d-lg-inline-flex">Open account</a>
+        <a href="{% url 'register' %}" class="btn btn-sai btn-sm d-none d-sm-inline-flex">Open account</a>
       {% endif %}
     </div>
   </div>

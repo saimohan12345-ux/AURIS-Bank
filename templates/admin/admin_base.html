@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <title>{% block title %}Administration · AURIS Bank{% endblock %}</title>
+  <title>{% block title %}Admin Console · AURIS Bank{% endblock %}</title>
   <meta name="theme-color" content="#061124">
   <script>(function(){try{var t=localStorage.getItem('auris-theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
   <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
@@ -19,45 +19,57 @@
 <body>
 <a href="#mainContent" class="skip-link">Skip to main content</a>
 <div class="app-shell">
-  <aside class="sidebar" id="adminSidebar" aria-label="Administration navigation">
+  <!-- Clean 5-group Staff Sidebar with pending count badges -->
+  <aside class="sidebar" id="adminSidebar" aria-label="Staff navigation">
     <a class="sidebar__brand" href="{% url 'admin_home' %}">
       <span class="brand-mark"><i class="bi bi-bank2" aria-hidden="true"></i></span>
-      <span class="brand-name">AURIS<small>ADMIN CONSOLE</small></span>
+      <span class="brand-name">AURIS<small>STAFF CONSOLE</small></span>
     </a>
-    <div class="sidebar__label">Operations</div>
-    <nav class="side-nav" aria-label="Operations">
-      <a class="side-nav__link {% if request.resolver_match.url_name == 'admin_home' %}is-active{% endif %}" href="{% url 'admin_home' %}">
+
+    <nav class="side-nav mt-2" aria-label="Operations">
+      <a class="side-nav__link {% if request.resolver_match.url_name == 'admin_home' %}is-active{% endif %}"
+         href="{% url 'admin_home' %}" data-admin-tab-link="overview">
         <i class="bi bi-speedometer2" aria-hidden="true"></i> Overview
       </a>
-      <a class="side-nav__link {% if request.resolver_match.url_name == 'admin_dashboard' %}is-active{% endif %}" href="{% url 'admin_dashboard' %}">
-        <i class="bi bi-people" aria-hidden="true"></i> Customer accounts
+      <a class="side-nav__link" href="{% url 'admin_home' %}#deposit-desk" data-admin-tab-link="deposit-desk">
+        <i class="bi bi-cash-stack" aria-hidden="true"></i> Deposit Desk
+        {% if pending_deposit_count %}<span class="side-nav__badge">{{ pending_deposit_count }}</span>{% endif %}
       </a>
-      <a class="side-nav__link {% if 'admin_loan' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'admin_loan_dashboard' %}">
-        <i class="bi bi-cash-coin" aria-hidden="true"></i> Loan applications
+      <a class="side-nav__link {% if request.resolver_match.url_name == 'admin_dashboard' %}is-active{% endif %}"
+         href="{% url 'admin_dashboard' %}">
+        <i class="bi bi-people" aria-hidden="true"></i> Customers
+        {% if pending_users %}<span class="side-nav__badge">{{ pending_users }}</span>{% endif %}
+      </a>
+      <a class="side-nav__link {% if 'admin_loan' in request.resolver_match.url_name %}is-active{% endif %}"
+         href="{% url 'admin_loan_dashboard' %}">
+        <i class="bi bi-cash-coin" aria-hidden="true"></i> Loans
         {% if open_loan_count %}<span class="side-nav__badge">{{ open_loan_count }}</span>{% endif %}
       </a>
-      <a class="side-nav__link {% if 'dispute' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'admin_dispute_queue' %}">
-        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Transaction disputes
+      <a class="side-nav__link {% if 'dispute' in request.resolver_match.url_name %}is-active{% endif %}"
+         href="{% url 'admin_dispute_queue' %}">
+        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Disputes
       </a>
-      <a class="side-nav__link {% if request.resolver_match.url_name == 'admin_loan_policy' %}is-active{% endif %}" href="{% url 'admin_loan_policy' %}">
-        <i class="bi bi-sliders2" aria-hidden="true"></i> Loan policies
-      </a>
+
+      <div class="mt-2 pt-2" style="border-top: 1px solid rgba(255,255,255,.08);">
+        <a class="side-nav__link" href="{% url 'admin_home' %}#settings" data-admin-tab-link="settings">
+          <i class="bi bi-gear" aria-hidden="true"></i> Settings
+        </a>
+        <a class="side-nav__link {% if request.resolver_match.url_name == 'admin_loan_policy' %}is-active{% endif %}"
+           href="{% url 'admin_loan_policy' %}">
+          <i class="bi bi-sliders2" aria-hidden="true"></i> Loan Policies
+        </a>
+        <a class="side-nav__link" href="/admin/" target="_blank" rel="noopener">
+          <i class="bi bi-database-gear" aria-hidden="true"></i> Database Admin
+        </a>
+      </div>
     </nav>
-    <div class="sidebar__label">Platform</div>
-    <nav class="side-nav" aria-label="Platform">
-      <a class="side-nav__link" href="/admin/" target="_blank" rel="noopener">
-        <i class="bi bi-database-gear" aria-hidden="true"></i> Django admin
-      </a>
-      <a class="side-nav__link" href="{% url 'home' %}">
-        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Public site
-      </a>
-    </nav>
+
     <div class="sidebar__footer">
       <div class="sidebar-profile">
         <span class="avatar">{{ user.get_full_name|default:user.username|initials }}</span>
         <div class="sidebar-profile__meta">
           <strong>{{ user.get_full_name|default:user.username }}</strong>
-          <span>Administrator</span>
+          <span>Staff</span>
         </div>
         <form method="post" action="{% url 'user_logout' %}" class="ms-auto" data-no-loading="true">
           {% csrf_token %}
@@ -66,9 +78,7 @@
           </button>
         </form>
       </div>
-      <p class="sidebar-note">
-        Privileged actions are recorded<br>in the audit log.
-      </p>
+      <p class="sidebar-note">All staff actions are recorded in the audit log.</p>
     </div>
   </aside>
 
@@ -76,12 +86,12 @@
 
   <div class="app-main">
     <header class="topbar">
-      <button class="btn-icon sidebar-toggle" type="button" data-sidebar-toggle aria-label="Open navigation">
+      <button class="btn-icon sidebar-toggle" type="button" data-sidebar-toggle aria-label="Open menu">
         <i class="bi bi-list" aria-hidden="true"></i>
       </button>
       <div class="topbar__title">
-        <h1>{% block page_title %}Administration{% endblock %}</h1>
-        <span>{% block page_subtitle %}Manage customers, lending and platform security{% endblock %}</span>
+        <h1>{% block page_title %}Staff Console{% endblock %}</h1>
+        <span>{% block page_subtitle %}Manage deposits, accounts, loans and settings{% endblock %}</span>
       </div>
       <div class="topbar__actions">
         <span class="admin-badge d-none d-sm-inline-flex"><i class="bi bi-shield-lock" aria-hidden="true"></i> Staff</span>
@@ -89,13 +99,11 @@
           <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
           <i class="bi bi-sun-fill" aria-hidden="true"></i>
         </button>
-        <a class="btn-icon" href="{% url 'admin_home' %}" title="Administration" aria-label="Administration">
-          <i class="bi bi-shield-check" aria-hidden="true"></i>
-        </a>
       </div>
     </header>
 
     <main class="app-content" id="mainContent">
+      {% block back_bar %}{% endblock %}
       {% include 'includes/_messages.html' %}
       {% block content %}{% endblock %}
     </main>
