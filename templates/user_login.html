@@ -1,0 +1,91 @@
+{% extends 'auth_base.html' %}
+{% block title %}Sign in · AURIS Bank{% endblock %}
+{% block aside_title %}Welcome back to your voice-first bank.{% endblock %}
+{% block aside_text %}Sign in instantly with your 4–6 digit MPIN — no waiting for login OTPs. Gmail OTP is only used when creating your account or resetting your MPIN.{% endblock %}
+
+{% block auth_content %}
+  <span class="eyebrow">Customer access</span>
+  <h1>Sign in</h1>
+  <p class="auth-card__lead">Fast sign-in using your MPIN (or password for older accounts).</p>
+
+  <div class="btn-group w-100 mb-3" role="group" aria-label="Sign in method">
+    <button type="button" id="tabMpin" class="btn btn-sm {% if login_mode != 'password' %}btn-sai{% else %}btn-sai-soft{% endif %}">
+      <i class="bi bi-key-fill me-1"></i>MPIN
+    </button>
+    <button type="button" id="tabPassword" class="btn btn-sm {% if login_mode == 'password' %}btn-sai{% else %}btn-sai-soft{% endif %}">
+      <i class="bi bi-lock me-1"></i>Password
+    </button>
+  </div>
+
+  {% if msg %}
+    <div class="alert-sai is-error mb-3">
+      <i class="bi bi-exclamation-octagon"></i><div>{{ msg }}</div>
+    </div>
+  {% endif %}
+
+  <form method="post" novalidate id="loginForm">
+    {% csrf_token %}
+    <input type="hidden" name="login_mode" id="loginMode" value="{{ login_mode|default:'mpin' }}">
+
+    <div class="mb-3">
+      <label class="form-label" for="id_identifier">Email, username or name</label>
+      <input class="form-control" id="id_identifier" name="identifier" type="text"
+             value="{{ identifier_value|default:'' }}" placeholder="you@gmail.com" required>
+    </div>
+
+    <div class="mb-3 {% if login_mode == 'password' %}d-none{% endif %}" id="mpinGroup">
+      <label class="form-label" for="id_mpin">MPIN (4–6 digits)</label>
+      <input class="form-control otp-input" id="id_mpin" name="mpin" type="password"
+             inputmode="numeric" maxlength="6" pattern="\d{4,6}" placeholder="••••"
+             autocomplete="off">
+    </div>
+
+    <div class="mb-3 {% if login_mode != 'password' %}d-none{% endif %}" id="passwordGroup">
+      <label class="form-label" for="id_password">Password</label>
+      <input class="form-control" id="id_password" name="password" type="password"
+             placeholder="Enter your password" autocomplete="current-password">
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3 mt-1">
+      <a href="{% url 'forgot_password' %}" class="tiny fw-semibold">Forgot password?</a>
+      <a href="{% url 'register' %}" class="tiny fw-semibold">Create account</a>
+    </div>
+    <button type="submit" class="btn btn-sai w-100">
+      Sign in <i class="bi bi-arrow-right ms-1"></i>
+    </button>
+  </form>
+
+  <div class="text-center mt-4">
+    <a href="{% url 'admin_login' %}" class="tiny text-decoration-none muted">
+      <i class="bi bi-shield-lock me-1"></i>Administrator login
+    </a>
+  </div>
+
+<script>
+(function () {
+  var modeInput = document.getElementById('loginMode');
+  var tabMpin = document.getElementById('tabMpin');
+  var tabPassword = document.getElementById('tabPassword');
+  var mpinGroup = document.getElementById('mpinGroup');
+  var passwordGroup = document.getElementById('passwordGroup');
+  function setMode(mode) {
+    modeInput.value = mode;
+    if (mode === 'mpin') {
+      tabMpin.className = 'btn btn-sm btn-sai';
+      tabPassword.className = 'btn btn-sm btn-sai-soft';
+      mpinGroup.classList.remove('d-none');
+      passwordGroup.classList.add('d-none');
+    } else {
+      tabMpin.className = 'btn btn-sm btn-sai-soft';
+      tabPassword.className = 'btn btn-sm btn-sai';
+      mpinGroup.classList.add('d-none');
+      passwordGroup.classList.remove('d-none');
+    }
+  }
+  if (tabMpin && tabPassword) {
+    tabMpin.addEventListener('click', function () { setMode('mpin'); });
+    tabPassword.addEventListener('click', function () { setMode('password'); });
+  }
+})();
+</script>
+{% endblock %}

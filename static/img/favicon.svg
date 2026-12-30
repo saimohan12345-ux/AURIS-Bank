@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AURIS Bank">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10b981"/>
+      <stop offset=".55" stop-color="#06b6d4"/>
+      <stop offset="1" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#071226"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#g)" opacity=".16"/>
+  <path d="M20 24 32 17l12 7v3H20z" fill="url(#g)"/>
+  <path d="M23 30h4v13h-4zM30 30h4v13h-4zM37 30h4v13h-4z" fill="#a7f3d0"/>
+  <path d="M19 45h26v4H19z" fill="url(#g)"/>
+</svg>

@@ -1,0 +1,84 @@
+{% extends 'users/user_base.html' %}
+{% block title %}Telegram settings · AURIS Bank{% endblock %}
+{% block page_title %}Telegram notifications{% endblock %}
+{% block page_subtitle %}Alerts, OTP delivery and balance privacy{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Notification channel</span>
+    <h1>Telegram settings</h1>
+    <p>Codes and alerts are delivered to your registered chat. Telegram is not end-to-end encrypted.</p>
+  </div>
+  <div class="page-head__actions">
+    <a href="{% url 'security_settings' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-shield-check me-1"></i>Security</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="sai-card">
+      <div class="sai-card__head">
+        <div><h2>Notification preferences</h2><p>Security-critical codes are always sent</p></div>
+        <span class="badge-pill"><i class="bi bi-telegram"></i> {{ profile.telegram_id|default:"Not linked" }}</span>
+      </div>
+      <div class="sai-card__body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include 'includes/_form_fields.html' with form=form %}
+          <div class="note is-warning mb-3">
+            <i class="bi bi-eye-slash me-1"></i>
+            Balances are hidden in Telegram by default. Enabling disclosure sends actual amounts through
+            Telegram's servers, which are not end-to-end encrypted.
+          </div>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-sai" type="submit">Save preferences</button>
+          </div>
+        </form>
+
+        <hr class="divider my-4">
+
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="test">
+          <button class="btn btn-sai-soft" type="submit">
+            <i class="bi bi-send me-1"></i>Send a test notification
+          </button>
+          <span class="tiny muted ms-2">Contains no financial data.</span>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sai-card mb-3">
+      <div class="sai-card__head"><div><h2>What we send</h2><p>Only after the event is saved</p></div></div>
+      <div class="sai-card__body">
+        <div class="timeline">
+          <div class="timeline-item"><strong>Login codes</strong><span>Single-use, five-minute validity</span></div>
+          <div class="timeline-item"><strong>Transaction codes</strong><span>Bound to amount and beneficiary</span></div>
+          <div class="timeline-item"><strong>Debit and credit alerts</strong><span>After the ledger commits</span></div>
+          <div class="timeline-item"><strong>Security warnings</strong><span>Failed logins and OTP abuse</span></div>
+          <div class="timeline-item"><strong>Loan decisions</strong><span>After an officer records the decision</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sai-card">
+      <div class="sai-card__head"><div><h2>Privacy rules</h2><p>What is never sent</p></div></div>
+      <div class="sai-card__body">
+        <div class="pill-list">
+          <span class="pill pill--danger">Passwords</span>
+          <span class="pill pill--danger">OTPs to others</span>
+          <span class="pill pill--danger">Full account numbers</span>
+          <span class="pill pill--danger">Identity documents</span>
+          <span class="pill pill--danger">Full balances by default</span>
+        </div>
+        <p class="tiny muted mt-3 mb-0">
+          Codes are sent only to the account holder's registered chat — never to a recipient or administrator.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

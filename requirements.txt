@@ -1,0 +1,14 @@
+Django>=5.2,<6.1
+requests>=2.31
+python-dotenv>=1.0
+numpy>=1.26
+Pillow>=10.0
+whitenoise>=6.6
+psycopg[binary]>=3.1
+
+# Optional (see docs/PRODUCTION_READINESS.md):
+# sentence-transformers>=2.7     # higher-quality embeddings
+# psycopg[binary]>=3.1           # PostgreSQL driver
+# redis>=5.0                     # shared cache / Celery broker
+# celery>=5.3                    # background outbox worker
+# openai-whisper>=20231117       # server-side speech-to-text fallback

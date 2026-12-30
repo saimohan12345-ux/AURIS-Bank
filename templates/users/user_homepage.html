@@ -1,0 +1,365 @@
+{% extends 'users/user_base.html' %}
+{% load ui %}
+{% block title %}Overview · AURIS Bank{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block page_subtitle %}Your balance, activity and everything waiting for you{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Customer dashboard</span>
+    <h1>Hello, {{ profile.name|default:user.username }}.</h1>
+    <p>
+      Gmail OTP verification is active on your registered email address ({{ user.email }}).
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <button type="button" class="btn btn-sai-soft" data-bs-toggle="modal" data-bs-target="#addMoneyModal">
+      <i class="bi bi-plus-circle me-1"></i> Add money
+    </button>
+    <a href="{% url 'voice_banking' %}" class="btn btn-sai">
+      <i class="bi bi-mic me-1"></i> Talk to the assistant
+    </a>
+    <a href="{% url 'manual_transfer' %}" class="btn btn-sai-soft">
+      <i class="bi bi-arrow-left-right me-1"></i> Send money
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-xl-5">
+    <div class="balance-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="balance-card__label">Available balance</div>
+          <div class="balance-card__amount mt-2">{{ available_balance|inr }}</div>
+        </div>
+        <span class="balance-card__chip">
+          <i class="bi bi-broadcast"></i> {{ account.get_account_type_display }}
+        </span>
+      </div>
+
+      <div class="mt-3">
+        <div class="d-flex gap-2 flex-wrap mb-3">
+          <span class="balance-card__chip"><i class="bi bi-credit-card-2-front"></i> {{ account.masked_number }}</span>
+          <span class="balance-card__chip"><i class="bi bi-currency-rupee"></i> INR</span>
+        </div>
+        <div class="balance-card__meta">
+          <div>Ledger balance<br><strong>{{ account.balance|inr }}</strong></div>
+          <div>Today credited<br><strong style="color:#6ee7b7;">+ {{ summary.credits|inr }}</strong></div>
+          <div>Today debited<br><strong style="color:#fca5a5;">− {{ summary.debits|inr }}</strong></div>
+        </div>
+      </div>
+
+      <div class="balance-card__actions">
+        <button type="button" class="btn btn-sai-soft btn-sm" data-bs-toggle="modal" data-bs-target="#addMoneyModal">
+          <i class="bi bi-plus-circle me-1"></i>Add money
+        </button>
+        <a href="{% url 'manual_transfer' %}" class="btn btn-sai btn-sm"><i class="bi bi-send me-1"></i>Transfer</a>
+        <a href="{% url 'account_statement' %}" class="btn btn-sai-ghost btn-sm"><i class="bi bi-journal-text me-1"></i>Statement</a>
+        <a href="{% url 'transaction_history' %}" class="btn btn-sai-ghost btn-sm"><i class="bi bi-clock-history me-1"></i>History</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-7">
+    <div class="row g-3 h-100">
+      <div class="col-sm-6">
+        <div class="stat-card h-100">
+          <div class="stat-card__top">
+            <span class="stat-card__label">Money in today</span>
+            <span class="stat-card__icon"><i class="bi bi-arrow-down-left"></i></span>
+          </div>
+          <div class="stat-card__value">{{ summary.credits|inr }}</div>
+          <div class="stat-card__foot">Posted credits since midnight IST</div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="stat-card h-100">
+          <div class="stat-card__top">
+            <span class="stat-card__label">Money out today</span>
+            <span class="stat-card__icon is-rose"><i class="bi bi-arrow-up-right"></i></span>
+          </div>
+          <div class="stat-card__value">{{ summary.debits|inr }}</div>
+          <div class="stat-card__foot">Posted debits since midnight IST</div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="stat-card h-100">
+          <div class="stat-card__top">
+            <span class="stat-card__label">Beneficiaries</span>
+            <span class="stat-card__icon is-indigo"><i class="bi bi-people"></i></span>
+          </div>
+          <div class="stat-card__value">{{ beneficiary_count }}</div>
+          <a href="{% url 'add_beneficiary' %}" class="stat-card__foot d-inline-block">Add a payee →</a>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="stat-card h-100">
+          <div class="stat-card__top">
+            <span class="stat-card__label">Gmail OTP</span>
+            <span class="stat-card__icon"><i class="bi bi-envelope-check"></i></span>
+          </div>
+          <div class="stat-card__value" style="font-size:1.05rem;">
+            <span class="badge-status is-success">Active</span>
+          </div>
+          <a href="{% url 'security_settings' %}" class="stat-card__foot d-inline-block">Security settings →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="sai-card h-100">
+      <div class="sai-card__head">
+        <div>
+          <h2>Recent activity</h2>
+          <p>Every line is a posted entry in the simulated ledger</p>
+        </div>
+        <a href="{% url 'transaction_history' %}" class="tiny fw-semibold">View all →</a>
+      </div>
+      {% if recent_transactions %}
+      <div class="table-scroll">
+        <table class="table-sai">
+          <thead>
+            <tr><th>Transaction</th><th>Reference</th><th>Date</th><th>Status</th><th class="text-end">Amount</th></tr>
+          </thead>
+          <tbody>
+            {% for txn in recent_transactions %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  {% if txn.source_account_id == account.id %}
+                    <span class="txn-icon"><i class="bi bi-arrow-up-right"></i></span>
+                    <div class="txn-meta">
+                      <strong>Sent to {{ txn.beneficiary_name|default:"beneficiary" }}</strong>
+                      <span>{{ txn.get_transaction_type_display }}</span>
+                    </div>
+                  {% else %}
+                    <span class="txn-icon is-credit"><i class="bi bi-arrow-down-left"></i></span>
+                    <div class="txn-meta">
+                      <strong>Received</strong>
+                      <span>{{ txn.get_transaction_type_display }}</span>
+                    </div>
+                  {% endif %}
+                </div>
+              </td>
+              <td><a href="{% url 'transaction_detail' txn.reference %}" class="mono tiny">{{ txn.reference }}</a></td>
+              <td class="tiny muted">{{ txn.created_at|date:"d M, H:i" }}</td>
+              <td><span class="badge-status is-{{ txn.status|status_class }}">{{ txn.get_status_display }}</span></td>
+              <td class="text-end amount {% if txn.source_account_id == account.id %}is-debit{% else %}is-credit{% endif %}">
+                {% if txn.source_account_id == account.id %}−{% else %}+{% endif %} {{ txn.amount|inr }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-state__icon"><i class="bi bi-receipt"></i></div>
+        <h3>No transactions yet</h3>
+        <p>Your opening balance is the first ledger entry. Try a transfer or ask the voice assistant for your balance.</p>
+        <a href="{% url 'manual_transfer' %}" class="btn btn-sai btn-sm mt-2">Make a transfer</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="sai-card mb-3">
+      <div class="sai-card__head">
+        <div><h2>Quick actions</h2><p>Manual banking always works</p></div>
+      </div>
+      <div class="sai-card__body">
+        <div class="quick-grid">
+          <a class="quick-action" href="{% url 'manual_transfer' %}"><i class="bi bi-send"></i>Transfer</a>
+          <a class="quick-action" href="{% url 'add_beneficiary' %}"><i class="bi bi-person-plus"></i>Beneficiary</a>
+          <a class="quick-action" href="{% url 'doubt_center' %}"><i class="bi bi-chat-square-text"></i>Ask a doubt</a>
+          <a class="quick-action" href="{% url 'loan_portal' %}"><i class="bi bi-cash-coin"></i>Loans</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="sai-card mb-3">
+      <div class="sai-card__head">
+        <div><h2>Loan applications</h2><p>Indicative results, real decisions</p></div>
+        <a href="{% url 'loan_portal' %}" class="tiny fw-semibold">Portal →</a>
+      </div>
+      <div class="sai-card__body">
+        {% if loan_applications %}
+          {% for application in loan_applications %}
+            <div class="d-flex justify-content-between align-items-start gap-2 {% if not forloop.last %}mb-3 pb-3 border-bottom{% endif %}">
+              <div>
+                <strong class="tiny">{{ application.product.name }}</strong>
+                <div class="tiny muted">{{ application.reference }} · {{ application.requested_amount|inr }}</div>
+              </div>
+              <span class="badge-status is-{{ application.status|status_class }}">{{ application.get_status_display }}</span>
+            </div>
+          {% endfor %}
+          <a href="{% url 'loan_portal' %}" class="btn btn-sai-soft btn-sm w-100 mt-3">Open loan portal</a>
+        {% else %}
+          <div class="text-center py-3">
+            <div class="icon-ring mx-auto mb-2"><i class="bi bi-cash-stack"></i></div>
+            <p class="tiny muted mb-2">You have not applied for a loan yet.</p>
+            <a href="{% url 'loan_portal' %}" class="btn btn-sai-soft btn-sm">Explore loans</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="sai-card">
+      <div class="sai-card__head">
+        <div><h2>Security alerts</h2><p>Latest account events</p></div>
+        <a href="{% url 'security_settings' %}" class="tiny fw-semibold">All →</a>
+      </div>
+      <div class="sai-card__body">
+        {% if alerts %}
+          {% for alert in alerts %}
+            <div class="d-flex gap-2 {% if not forloop.last %}mb-3{% endif %}">
+              <i class="bi bi-shield-exclamation text-warning mt-1"></i>
+              <div>
+                <strong class="tiny">{{ alert.get_event_type_display }}</strong>
+                <div class="tiny muted">{{ alert.description|default:"Security event recorded" }} · {{ alert.created_at|date:"d M, H:i" }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="tiny muted mb-0"><i class="bi bi-shield-check text-success me-1"></i>No warnings on your account.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sai-card" style="background: var(--grad-balance); color:#fff; border:0;">
+  <div class="sai-card__body d-flex flex-column flex-lg-row align-items-lg-center gap-4" style="padding: 1.8rem;">
+    <div class="d-flex align-items-center gap-3">
+      <span class="icon-ring" style="background: rgba(255,255,255,.12); color:#6ee7b7; width:56px; height:56px; border-radius:18px;">
+        <i class="bi bi-mic-fill" style="font-size:1.4rem;"></i>
+      </span>
+      <div>
+        <h2 class="mb-1" style="font-size:1.15rem; font-weight:800;">Say it. I will prepare it.</h2>
+        <p class="mb-0" style="font-size:.85rem; color:rgba(255,255,255,.65);">
+          “What is my balance?” · “Send 500 to Ravi” · “Am I eligible for a bike loan?”
+        </p>
+      </div>
+    </div>
+    <div class="ms-lg-auto d-flex gap-2 flex-wrap">
+      <a href="{% url 'voice_banking' %}" class="btn btn-sai btn-sm"><i class="bi bi-mic me-1"></i>Start voice banking</a>
+      <a href="{% url 'doubt_center' %}" class="btn btn-sai-ghost btn-sm">Ask a banking question</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Modal: Add Money / Request Deposit -->
+<div class="modal fade" id="addMoneyModal" tabindex="-1" aria-labelledby="addMoneyModalLabel" aria-hidden="true" style="z-index: 1065;">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background: #0f172a; color: #f8fafc; border: 1px solid rgba(255,255,255,0.15); border-radius: 1rem; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);">
+      <div class="modal-header border-0 pb-0 pt-3 px-4">
+        <h5 class="modal-title d-flex align-items-center gap-2" id="addMoneyModalLabel">
+          <span class="icon-ring" style="width:36px; height:36px; font-size:1rem; background:rgba(16,185,129,0.15); color:#10b981;">
+            <i class="bi bi-wallet2"></i>
+          </span>
+          Add Money to Account
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="alert alert-info py-2 px-3 d-flex align-items-start gap-2 mb-3" style="font-size: 0.85rem; border-radius: 0.5rem; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.25); color: #bae6fd;">
+          <i class="bi bi-bank2 mt-1 fs-6"></i>
+          <div>
+            <strong>Bank Admin Authorized Deposits:</strong>
+            Account deposits are credited securely through the Bank Admin. You can submit your deposit request here, or have bank staff credit your account directly at the <a href="{% url 'admin_home' %}" target="_blank" class="fw-bold text-decoration-underline text-info">Admin Bank Console</a>.
+          </div>
+        </div>
+
+        <form method="post" action="{% url 'user_homepage' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="request_deposit">
+
+          <div class="mb-3">
+            <label class="form-label tiny text-uppercase fw-bold text-muted">Destination Account</label>
+            <div class="p-3 rounded-2 bg-black bg-opacity-25 border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+              <div>
+                <strong class="d-block">{{ account.get_account_type_display }} Account</strong>
+                <span class="tiny text-muted mono">{{ account.masked_number }}</span>
+              </div>
+              <div class="text-end">
+                <span class="tiny text-muted d-block">Current Balance</span>
+                <span class="fw-bold text-success fs-6">{{ account.balance|inr }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Amount Buttons for Customer -->
+          <div class="mb-3">
+            <label class="form-label tiny text-uppercase fw-bold text-muted d-flex justify-content-between align-items-center">
+              <span>Quick Amount Select</span>
+              <span class="tiny text-muted">Click to auto-fill</span>
+            </label>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary text-white py-1 px-2 tiny" onclick="document.getElementById('depositAmount').value='1000'; document.getElementById('depositAmount').focus();">+ ₹1,000</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary text-white py-1 px-2 tiny" onclick="document.getElementById('depositAmount').value='2000'; document.getElementById('depositAmount').focus();">+ ₹2,000</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary text-white py-1 px-2 tiny" onclick="document.getElementById('depositAmount').value='5000'; document.getElementById('depositAmount').focus();">+ ₹5,000</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary text-white py-1 px-2 tiny" onclick="document.getElementById('depositAmount').value='10000'; document.getElementById('depositAmount').focus();">+ ₹10,000</button>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="depositAmount" class="form-label tiny text-uppercase fw-bold text-white">Deposit Amount (₹) <span class="text-danger">*</span></label>
+            <div class="input-group input-group-lg">
+              <span class="input-group-text border-secondary border-opacity-50 text-success fw-bold" style="background: rgba(15, 23, 42, 0.9); font-size: 1.25rem;">₹</span>
+              <input type="number" step="0.01" min="1" max="10000000" class="form-control text-white fw-bold fs-5" id="depositAmount" name="amount" placeholder="e.g. 5000" required style="background: rgba(15, 23, 42, 0.9); border-color: rgba(255,255,255,0.2);">
+            </div>
+            <div class="form-text tiny text-muted">Enter the amount in INR to deposit into your account.</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="depositRemarks" class="form-label tiny text-uppercase fw-bold text-muted">Deposit Remarks / Source</label>
+            <input type="text" class="form-control text-white" id="depositRemarks" name="remarks" placeholder="e.g. Cash deposit, Salary, UPI transfer to bank" maxlength="255" style="background: rgba(15, 23, 42, 0.9); border-color: rgba(255,255,255,0.2);">
+          </div>
+
+          <div class="d-grid gap-2 pt-2">
+            <button type="submit" class="btn btn-sai py-2 fw-bold">
+              <i class="bi bi-send-check me-1"></i> Submit Deposit Request to Bank Admin
+            </button>
+          </div>
+        </form>
+
+        {% if deposit_requests %}
+          <hr class="border-secondary border-opacity-25 my-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="tiny text-uppercase fw-bold text-muted">Your Recent Deposit Requests</span>
+            <span class="badge bg-secondary">{{ deposit_requests|length }}</span>
+          </div>
+          <div class="list-group list-group-flush rounded border border-secondary border-opacity-25">
+            {% for dep in deposit_requests %}
+              <div class="list-group-item bg-transparent text-white border-secondary border-opacity-25 d-flex justify-content-between align-items-center py-2 px-3">
+                <div>
+                  <div class="fw-bold">{{ dep.amount|inr }}</div>
+                  <div class="tiny text-muted mono">{{ dep.reference }} · {{ dep.created_at|date:"d M, H:i" }}</div>
+                  {% if dep.remarks %}<div class="tiny text-muted fst-italic">{{ dep.remarks }}</div>{% endif %}
+                </div>
+                <div class="text-end">
+                  {% if dep.status == 'APPROVED' %}
+                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Approved</span>
+                  {% elif dep.status == 'PENDING' %}
+                    <span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i>Pending Admin Approval</span>
+                  {% else %}
+                    <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Rejected</span>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

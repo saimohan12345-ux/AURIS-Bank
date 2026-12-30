@@ -1,0 +1,94 @@
+{% extends 'users/user_base.html' %}
+{% load ui %}
+{% block title %}Dispute {{ dispute.reference }} · AURIS Bank{% endblock %}
+{% block page_title %}Dispute {{ dispute.reference }}{% endblock %}
+{% block page_subtitle %}{{ dispute.get_reason_display }} · {{ dispute.get_status_display }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Support</span>
+    <h1>Dispute {{ dispute.reference }}</h1>
+    <p>Raised on {{ dispute.created_at|date:"d M Y, H:i" }} for transaction
+      <a href="{% url 'transaction_detail' transaction.reference %}" class="mono">{{ transaction.reference }}</a>.</p>
+  </div>
+  <div class="page-head__actions">
+    <a href="{% url 'dispute_list' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-arrow-left me-1"></i>All disputes</a>
+    <a href="{% url 'doubt_center' %}" class="btn btn-sai btn-sm"><i class="bi bi-chat-square-text me-1"></i>Ask the assistant</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="sai-card">
+      <div class="sai-card__head">
+        <div><h2>Case</h2><p>{{ dispute.get_reason_display }}</p></div>
+        <span class="badge-status is-{{ dispute.status|status_class }}">{{ dispute.get_status_display }}</span>
+      </div>
+      <div class="sai-card__body">
+        <dl class="row tiny mb-0">
+          <dt class="col-5">Dispute reference</dt><dd class="col-7 mono">{{ dispute.reference }}</dd>
+          <dt class="col-5">Transaction</dt><dd class="col-7 mono">{{ transaction.reference }}</dd>
+          <dt class="col-5">Amount</dt><dd class="col-7">{{ dispute.amount|inr }}</dd>
+          <dt class="col-5">Reason</dt><dd class="col-7">{{ dispute.get_reason_display }}</dd>
+          <dt class="col-5">Verification code sent</dt>
+          <dd class="col-7">{% if dispute.otp_sent %}Yes, to your email{% else %}Delivery failed - support was notified{% endif %}</dd>
+          {% if dispute.amount_reversed %}
+            <dt class="col-5">Amount reversed</dt><dd class="col-7">{{ dispute.amount_reversed|inr }}</dd>
+          {% endif %}
+          {% if reversal %}
+            <dt class="col-5">Reversal reference</dt><dd class="col-7 mono">{{ reversal.reference }}</dd>
+          {% endif %}
+          {% if dispute.reviewed_by %}
+            <dt class="col-5">Reviewed by</dt><dd class="col-7">{{ dispute.reviewed_by.username }} on {{ dispute.reviewed_at|date:"d M Y" }}</dd>
+          {% endif %}
+        </dl>
+
+        {% if dispute.details %}
+          <hr class="my-3">
+          <h3 style="font-size:.9rem; font-weight:700;">What you told us</h3>
+          <p class="tiny mb-0">{{ dispute.details }}</p>
+        {% endif %}
+
+        {% if dispute.resolution_notes %}
+          <hr class="my-3">
+          <h3 style="font-size:.9rem; font-weight:700;">Support notes</h3>
+          <p class="tiny mb-0">{{ dispute.resolution_notes }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sai-card">
+      <div class="sai-card__body">
+        <h3 style="font-size:.95rem; font-weight:700;">What happens next</h3>
+        <ul class="tiny muted ps-3 mb-0">
+          {% if dispute.status == 'AWAITING_OTP' %}
+            <li>Enter the six digit code from your Gmail in the chat to confirm your report.</li>
+          {% elif dispute.status == 'UNDER_REVIEW' %}
+            <li>A support officer is reviewing the case. The amount moves only if the review approves it.</li>
+          {% elif dispute.status == 'REVERSED' %}
+            <li>The amount was revoked from the credited account and the case is closed.</li>
+          {% elif dispute.status == 'REJECTED' %}
+            <li>The case was closed without a reversal. Read the support notes above.</li>
+          {% else %}
+            <li>The report is registered. A verification code was sent to your Gmail.</li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="sai-card mt-3">
+      <div class="sai-card__body">
+        <h3 style="font-size:.95rem; font-weight:700;">Reported transaction</h3>
+        <p class="tiny muted mb-0">
+          {{ transaction.reference }} · {{ transaction.amount|inr }} ·
+          {{ transaction.get_status_display }}
+          {% if transaction.beneficiary_name %}· {{ transaction.beneficiary_name }}{% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

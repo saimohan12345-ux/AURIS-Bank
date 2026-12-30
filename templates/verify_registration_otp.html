@@ -1,0 +1,56 @@
+{% extends 'auth_base.html' %}
+{% block title %}Verify your email · AURIS Bank{% endblock %}
+{% block aside_title %}One quick verification.{% endblock %}
+{% block aside_text %}Confirm your Gmail address once during signup. After that, you can sign in and send money instantly using your 4–6 digit MPIN.{% endblock %}
+
+{% block auth_content %}
+  <span class="eyebrow">Step 2 of 2</span>
+  <h1>Verify your Gmail</h1>
+  <p class="auth-card__lead">
+    Enter the 6-digit code sent to
+    {% if masked_email %}<strong>{{ masked_email }}</strong>{% else %}your registered Gmail address{% endif %}
+    to finish creating your account.
+  </p>
+
+  {% if msg %}
+    <div class="alert-sai is-error mb-3"><i class="bi bi-exclamation-octagon"></i><div>{{ msg }}</div></div>
+  {% endif %}
+
+  {% if not otp_sent and not debug_otp %}
+    <div class="alert-sai is-warning mb-3">
+      <i class="bi bi-envelope-exclamation"></i>
+      <div>
+        <strong>Email OTP delivery failed:</strong> {{ otp_error|default:"Could not send the code." }}
+        <div class="tiny mt-1">Check Spam/Promotions or click <strong>Resend code</strong>.</div>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if debug_otp %}
+    <div class="alert-sai is-warning mb-3">
+      <i class="bi bi-bug"></i>
+      <div>
+        <strong>Development OTP (email failed):</strong>
+        <span class="mono fw-bold ms-1">{{ debug_otp }}</span>
+      </div>
+    </div>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <label class="form-label" for="otp">6-digit email code</label>
+    <input class="form-control otp-input mb-3" id="otp" name="otp" type="password" inputmode="numeric"
+           autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="******"
+           aria-label="Six digit registration verification code" required>
+    <button type="submit" class="btn btn-sai">Verify &amp; create account <i class="bi bi-shield-check ms-1"></i></button>
+  </form>
+
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <form method="post" class="m-0">
+      {% csrf_token %}
+      <input type="hidden" name="resend" value="1">
+      <button type="submit" class="btn btn-link p-0 tiny fw-semibold text-decoration-none">Resend code</button>
+    </form>
+    <a href="{% url 'user_login' %}" class="tiny text-decoration-none muted">Back to login</a>
+  </div>
+{% endblock %}

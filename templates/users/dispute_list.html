@@ -1,0 +1,73 @@
+{% extends 'users/user_base.html' %}
+{% load ui %}
+{% block title %}Disputes · AURIS Bank{% endblock %}
+{% block page_title %}Disputes{% endblock %}
+{% block page_subtitle %}Fraud and mistake reports you have raised{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Support</span>
+    <h1>Transaction disputes</h1>
+    <p>Reports about your own transactions. A dispute can be raised in the chat, confirmed with the code sent to your Gmail and tracked here.</p>
+  </div>
+  <div class="page-head__actions">
+    <a href="{% url 'doubt_center' %}" class="btn btn-sai btn-sm"><i class="bi bi-chat-square-text me-1"></i>Ask the assistant</a>
+    <a href="{% url 'voice_banking' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-mic me-1"></i>Voice assistant</a>
+  </div>
+</div>
+
+<div class="sai-card">
+  <div class="sai-card__head">
+    <div>
+      <h2>Your dispute requests</h2>
+      <p>Disputes can be raised for {{ dispute_window_days }} days after a transaction.</p>
+    </div>
+    <span class="badge-pill"><i class="bi bi-inbox"></i> {{ disputes|length }}</span>
+  </div>
+
+  {% if disputes %}
+  <div class="table-scroll">
+    <table class="table-sai">
+      <thead>
+        <tr><th>Dispute</th><th>Transaction</th><th>Reason</th><th>Status</th><th class="text-end">Amount</th></tr>
+      </thead>
+      <tbody>
+        {% for dispute in disputes %}
+        <tr>
+          <td>
+            <a href="{% url 'dispute_detail' dispute.reference %}" class="mono tiny">{{ dispute.reference }}</a>
+            <div class="tiny muted">{{ dispute.created_at|date:"d M Y, H:i" }}</div>
+          </td>
+          <td>
+            <a href="{% url 'transaction_detail' dispute.transaction.reference %}" class="mono tiny">{{ dispute.transaction.reference }}</a>
+          </td>
+          <td class="tiny">{{ dispute.get_reason_display }}</td>
+          <td><span class="badge-status is-{{ dispute.status|status_class }}">{{ dispute.get_status_display }}</span></td>
+          <td class="text-end amount">{{ dispute.amount|inr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state__icon"><i class="bi bi-shield-check"></i></div>
+    <h3>No disputes</h3>
+    <p>You have not reported any transaction. If a credit you do not recognise arrives, ask the assistant in the chat and it will guide you.</p>
+  </div>
+  {% endif %}
+</div>
+
+<div class="sai-card mt-3">
+  <div class="sai-card__body">
+    <h3 style="font-size:.95rem; font-weight:700;">How a dispute works</h3>
+    <ol class="tiny muted mb-0 ps-3">
+      <li>Tell the assistant in the chat which transaction is wrong, or open one from the help centre.</li>
+      <li>A verification code is sent to your Gmail. The assistant cannot reverse anything without it.</li>
+      <li>For a credit that was received in error, the amount is revoked from the credited account and returned to the sender.</li>
+      <li>For a payment you made to someone else, support reviews the case before the amount is recovered from the beneficiary.</li>
+    </ol>
+  </div>
+</div>
+{% endblock %}

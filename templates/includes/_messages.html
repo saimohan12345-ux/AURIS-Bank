@@ -1,0 +1,11 @@
+{% if messages %}
+<div class="messages">
+  {% for message in messages %}
+    <div class="alert-sai {% if message.tags == 'error' %}is-error{% elif message.tags == 'warning' %}is-warning{% elif message.tags == 'info' %}is-info{% endif %}" role="status">
+      <i class="bi {% if message.tags == 'error' %}bi-exclamation-octagon{% elif message.tags == 'warning' %}bi-exclamation-triangle{% elif message.tags == 'info' %}bi-info-circle{% else %}bi-check-circle{% endif %}"></i>
+      <div>{{ message }}</div>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}

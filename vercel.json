@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "sai/asgi.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{.env,db.sqlite3,evidence_files/**,Documents/**,media/**,var/**,*.docx,*.jpg,**/__pycache__/**,**/tests.py}"
+    },
+    "sai/wsgi.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{.env,db.sqlite3,evidence_files/**,Documents/**,media/**,var/**,*.docx,*.jpg,**/__pycache__/**,**/tests.py}"
+    }
+  }
+}

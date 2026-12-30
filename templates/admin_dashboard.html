@@ -1,0 +1,291 @@
+{% extends 'admin/admin_base.html' %}
+{% load ui %}
+{% block title %}Customer accounts · AURIS Bank{% endblock %}
+{% block page_title %}Customer accounts{% endblock %}
+{% block page_subtitle %}Approve, deactivate and review registered customers{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Customers</span>
+    <h1>Account management</h1>
+    <p>Approval activates the customer account and enables Gmail OTP sign-in.</p>
+  </div>
+  <div class="page-head__actions">
+    <a href="{% url 'admin_home' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-arrow-left me-1"></i> Console</a>
+  </div>
+</div>
+
+<div class="sai-card">
+  <div class="sai-card__head flex-wrap gap-2">
+    <div class="d-flex gap-2 align-items-center">
+      <a href="{% url 'admin_dashboard' %}" class="btn btn-sm {% if not status %}btn-sai-dark{% else %}btn-sai-soft{% endif %}">All</a>
+      <a href="?status=pending" class="btn btn-sm {% if status == 'pending' %}btn-sai-dark{% else %}btn-sai-soft{% endif %}">Pending</a>
+      <a href="?status=active" class="btn btn-sm {% if status == 'active' %}btn-sai-dark{% else %}btn-sai-soft{% endif %}">Active</a>
+    </div>
+    <form method="get" class="d-flex gap-2" role="search">
+      {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+      <input class="form-control form-control-sm" type="search" name="q" value="{{ query }}"
+             placeholder="Search name, email or mobile" aria-label="Search customers" style="min-width: 240px;">
+      <button class="btn btn-sai btn-sm" type="submit"><i class="bi bi-search"></i></button>
+    </form>
+  </div>
+
+  {% if users %}
+  <div class="table-scroll">
+    <table class="table-sai">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Contact</th>
+          <th>Account</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for customer in users %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              {% if customer.image|image_available %}
+                <img class="avatar avatar--sm avatar--light" src="{{ customer.image.url }}" alt="">
+              {% else %}
+                <span class="avatar avatar--sm">{{ customer.name|initials }}</span>
+              {% endif %}
+              <div class="txn-meta">
+                <strong>{{ customer.name }}</strong>
+                <span>Joined {{ customer.created_at|date:"d M Y"|default:"—" }}</span>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="txn-meta">
+              <strong>{{ customer.email }}</strong>
+              <span>{{ customer.mobile }}</span>
+            </div>
+          </td>
+          <td>
+            {% with account=customer.primary_account %}
+              {% if account %}
+                <span class="mono">{{ account.masked_number }}</span>
+                <div class="tiny muted">{{ account.balance|inr }}</div>
+              {% else %}
+                <span class="tiny muted">Not opened</span>
+              {% endif %}
+            {% endwith %}
+          </td>
+          <td>
+            <span class="badge-status {% if customer.is_active %}is-success{% else %}is-warning{% endif %}">
+              {% if customer.is_active %}Active{% else %}Pending{% endif %}
+            </span>
+          </td>
+          <td class="text-end">
+            <div class="d-inline-flex gap-1">
+              <button type="button" class="btn btn-sm btn-sai-soft js-open-add-amount"
+                      data-user-id="{{ customer.pk }}"
+                      data-user-name="{{ customer.name }}"
+                      data-user-email="{{ customer.email }}"
+                      {% with account=customer.primary_account %}
+                        data-account-number="{% if account %}{{ account.masked_number }}{% else %}Not opened{% endif %}"
+                        data-account-balance="{% if account %}{{ account.balance|inr }}{% else %}₹0.00{% endif %}"
+                        data-raw-balance="{% if account %}{{ account.balance|stringformat:'.2f' }}{% else %}0.00{% endif %}"
+                      {% endwith %}
+                      title="Add Amount / Deposit to {{ customer.name }}">
+                <i class="bi bi-cash-stack me-1 text-success"></i> Add Amount
+              </button>
+              <form method="post" class="m-0">
+                {% csrf_token %}
+                <input type="hidden" name="user_id" value="{{ customer.pk }}">
+                <input type="hidden" name="action" value="{% if customer.is_active %}deactivate{% else %}activate{% endif %}">
+                <button class="btn btn-sm {% if customer.is_active %}btn-sai-soft{% else %}btn-sai{% endif %}" type="submit">
+                  {% if customer.is_active %}Deactivate{% else %}Approve{% endif %}
+                </button>
+              </form>
+              <form method="post" class="m-0" data-confirm="Delete {{ customer.name }}? Financial records may prevent deletion.">
+                {% csrf_token %}
+                <input type="hidden" name="user_id" value="{{ customer.pk }}">
+                <input type="hidden" name="action" value="delete">
+                <button class="btn btn-sm btn-sai-danger" type="submit" title="Delete account" aria-label="Delete account">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state__icon"><i class="bi bi-people"></i></div>
+    <h3>No customers found</h3>
+    <p>{% if query %}No account matches “{{ query }}”.{% else %}New registrations will appear here for approval.{% endif %}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Modern Add Amount Slide-Over Drawer -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="addAmountDrawer" aria-labelledby="addAmountDrawerLabel" style="background: #0b1329; color: #f8fafc; border-left: 1px solid rgba(255,255,255,0.12); width: 440px; max-width: 95vw; z-index: 1065;">
+  <div class="offcanvas-header p-4" style="border-bottom: 1px solid rgba(255,255,255,0.08);">
+    <div class="d-flex align-items-center gap-3">
+      <span class="icon-ring" style="width: 44px; height: 44px; background: rgba(16, 185, 129, 0.15); color: #10b981; font-size: 1.25rem;">
+        <i class="bi bi-cash-stack"></i>
+      </span>
+      <div>
+        <h5 class="offcanvas-title fw-bold mb-0" id="addAmountDrawerLabel">Deposit Funds</h5>
+        <span class="tiny text-muted">Direct ledger credit by Bank Admin</span>
+      </div>
+    </div>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+
+  <div class="offcanvas-body p-4">
+    <!-- Customer Info Card -->
+    <div class="p-3 mb-4 rounded-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div>
+          <span class="tiny text-uppercase fw-bold text-muted d-block">Customer</span>
+          <strong class="fs-6 text-white" id="drawerCustomerName">—</strong>
+          <div class="tiny text-muted" id="drawerCustomerEmail">—</div>
+        </div>
+        <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 px-2 py-1 tiny">Active</span>
+      </div>
+      <hr class="border-secondary border-opacity-25 my-2">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="tiny text-muted">Account Number:</span>
+        <span class="mono fw-bold text-info" id="drawerAccountNumber">—</span>
+      </div>
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="tiny text-muted">Current Ledger Balance:</span>
+        <span class="fw-bold text-success fs-6" id="drawerAccountBalance">₹0.00</span>
+      </div>
+    </div>
+
+    <!-- Deposit Form -->
+    <form method="post" action="{% url 'admin_dashboard' %}" id="addAmountForm">
+      {% csrf_token %}
+      <input type="hidden" name="user_id" id="drawerUserId" value="">
+      <input type="hidden" name="action" value="add_amount">
+
+      <!-- Quick Amount Preset Chips -->
+      <div class="mb-3">
+        <label class="form-label tiny text-uppercase fw-bold text-muted d-flex justify-content-between align-items-center">
+          <span>Quick Amount Select</span>
+          <span class="tiny text-muted">Click to auto-fill</span>
+        </label>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary text-white py-1 px-2 tiny quick-amt-btn" data-amt="1000">+ ₹1,000</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary text-white py-1 px-2 tiny quick-amt-btn" data-amt="5000">+ ₹5,000</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary text-white py-1 px-2 tiny quick-amt-btn" data-amt="10000">+ ₹10,000</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary text-white py-1 px-2 tiny quick-amt-btn" data-amt="25000">+ ₹25,000</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary text-white py-1 px-2 tiny quick-amt-btn" data-amt="50000">+ ₹50,000</button>
+        </div>
+      </div>
+
+      <!-- Amount Input -->
+      <div class="mb-3">
+        <label for="drawerAmountInput" class="form-label tiny text-uppercase fw-bold text-white">Deposit Amount (₹) <span class="text-danger">*</span></label>
+        <div class="input-group input-group-lg">
+          <span class="input-group-text border-secondary border-opacity-50 text-success fw-bold" style="background: rgba(15, 23, 42, 0.9); font-size: 1.25rem;">₹</span>
+          <input type="number" step="0.01" min="1" max="10000000" class="form-control text-white fw-bold fs-5" id="drawerAmountInput" name="amount" placeholder="0.00" required style="background: rgba(15, 23, 42, 0.9); border-color: rgba(255,255,255,0.2);">
+        </div>
+        <div class="form-text tiny text-muted">Amount in INR to credit directly into this account.</div>
+      </div>
+
+      <!-- Live Projected Balance Preview -->
+      <div class="p-3 mb-3 rounded-2 d-flex justify-content-between align-items-center" id="drawerProjectionBox" style="background: rgba(16, 185, 129, 0.08); border: 1px dashed rgba(16, 185, 129, 0.3);">
+        <div>
+          <span class="tiny text-muted d-block">Projected Balance:</span>
+          <span class="tiny text-muted">After this deposit</span>
+        </div>
+        <div class="text-end">
+          <strong class="fs-5 text-success" id="drawerProjectedBalance">—</strong>
+        </div>
+      </div>
+
+      <!-- Remarks Input -->
+      <div class="mb-4">
+        <label for="drawerRemarksInput" class="form-label tiny text-uppercase fw-bold text-muted">Remarks / Deposit Note</label>
+        <input type="text" class="form-control text-white" id="drawerRemarksInput" name="remarks" placeholder="e.g. Branch Cash Deposit / Bank Admin Credit" maxlength="255" style="background: rgba(15, 23, 42, 0.9); border-color: rgba(255,255,255,0.2);">
+      </div>
+
+      <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-sai py-2 fs-6 fw-bold">
+          <i class="bi bi-check2-circle me-1"></i> Confirm &amp; Credit to Account
+        </button>
+        <button type="button" class="btn btn-sai-soft btn-sm" data-bs-dismiss="offcanvas">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const drawerEl = document.getElementById('addAmountDrawer');
+  if (!drawerEl) return;
+  const drawer = new bootstrap.Offcanvas(drawerEl);
+
+  const userIdInput = document.getElementById('drawerUserId');
+  const custNameEl = document.getElementById('drawerCustomerName');
+  const custEmailEl = document.getElementById('drawerCustomerEmail');
+  const accNumEl = document.getElementById('drawerAccountNumber');
+  const accBalEl = document.getElementById('drawerAccountBalance');
+  const amtInput = document.getElementById('drawerAmountInput');
+  const remarksInput = document.getElementById('drawerRemarksInput');
+  const projBalEl = document.getElementById('drawerProjectedBalance');
+
+  let currentRawBalance = 0;
+
+  function updateProjection() {
+    const val = parseFloat(amtInput.value) || 0;
+    const newBal = currentRawBalance + val;
+    projBalEl.textContent = '₹' + newBal.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  }
+
+  document.querySelectorAll('.js-open-add-amount').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const userId = this.getAttribute('data-user-id');
+      const userName = this.getAttribute('data-user-name');
+      const userEmail = this.getAttribute('data-user-email');
+      const accNum = this.getAttribute('data-account-number');
+      const accBal = this.getAttribute('data-account-balance');
+      const rawBal = parseFloat(this.getAttribute('data-raw-balance')) || 0;
+
+      userIdInput.value = userId;
+      custNameEl.textContent = userName;
+      custEmailEl.textContent = userEmail;
+      accNumEl.textContent = accNum;
+      accBalEl.textContent = accBal;
+      currentRawBalance = rawBal;
+
+      amtInput.value = '';
+      remarksInput.value = 'Branch Cash Deposit';
+      updateProjection();
+
+      drawer.show();
+      setTimeout(function() {
+        amtInput.focus();
+      }, 350);
+    });
+  });
+
+  document.querySelectorAll('.quick-amt-btn').forEach(function(chip) {
+    chip.addEventListener('click', function(e) {
+      e.preventDefault();
+      amtInput.value = this.getAttribute('data-amt');
+      updateProjection();
+      amtInput.focus();
+    });
+  });
+
+  amtInput.addEventListener('input', updateProjection);
+});
+</script>
+{% endblock %}

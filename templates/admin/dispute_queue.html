@@ -1,0 +1,116 @@
+{% extends 'admin/admin_base.html' %}
+{% load ui %}
+{% block title %}Transaction disputes · AURIS Bank{% endblock %}
+{% block page_title %}Transaction disputes{% endblock %}
+{% block page_subtitle %}Fraud and mistake reports raised from the chat{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Support queue</span>
+    <h1>Disputes</h1>
+    <p>Reports raised by customers in the chat. Approving a dispute recovers the amount from the beneficiary account and returns it to the customer.</p>
+  </div>
+  <div class="page-head__actions">
+    <a href="{% url 'admin_home' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-speedometer2 me-1"></i>Overview</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3">
+    <div class="sai-card"><div class="sai-card__body">
+      <span class="stat-card__icon mb-2"><i class="bi bi-inbox"></i></span>
+      <h3 style="font-size:1.4rem; font-weight:700;">{{ counts.open }}</h3>
+      <p class="tiny muted mb-0">Open cases</p>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sai-card"><div class="sai-card__body">
+      <span class="stat-card__icon is-amber mb-2"><i class="bi bi-person-check"></i></span>
+      <h3 style="font-size:1.4rem; font-weight:700;">{{ counts.review }}</h3>
+      <p class="tiny muted mb-0">Waiting for a decision</p>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sai-card"><div class="sai-card__body">
+      <span class="stat-card__icon is-indigo mb-2"><i class="bi bi-arrow-counterclockwise"></i></span>
+      <h3 style="font-size:1.4rem; font-weight:700;">{{ counts.reversed }}</h3>
+      <p class="tiny muted mb-0">Amount recovered</p>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sai-card"><div class="sai-card__body">
+      <span class="stat-card__icon mb-2"><i class="bi bi-x-circle"></i></span>
+      <h3 style="font-size:1.4rem; font-weight:700;">{{ counts.rejected }}</h3>
+      <p class="tiny muted mb-0">Rejected</p>
+    </div></div>
+  </div>
+</div>
+
+<div class="sai-card">
+  <div class="sai-card__head flex-wrap gap-2">
+    <form method="get" class="d-flex gap-2 flex-wrap">
+      <select class="form-select form-select-sm" name="status" style="width: auto;" aria-label="Filter status">
+        <option value="">Open cases</option>
+        {% for value, label in statuses %}
+          <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-sai btn-sm" type="submit">Filter</button>
+    </form>
+    <span class="tiny muted">{{ disputes|length }} case{{ disputes|length|pluralize }}</span>
+  </div>
+
+  {% if disputes %}
+  <div class="table-scroll">
+    <table class="table-sai">
+      <thead>
+        <tr><th>Dispute</th><th>Customer</th><th>Transaction</th><th>Reason</th><th>Status</th><th class="text-end">Amount</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for dispute in disputes %}
+        <tr>
+          <td>
+            <span class="mono tiny">{{ dispute.reference }}</span>
+            <div class="tiny muted">{{ dispute.created_at|date:"d M Y, H:i" }}</div>
+          </td>
+          <td class="tiny">
+            {{ dispute.user.get_full_name|default:dispute.user.username }}
+            <div class="tiny muted">{{ dispute.user.email|default:"" }}</div>
+          </td>
+          <td><span class="mono tiny">{{ dispute.transaction.reference }}</span></td>
+          <td class="tiny">{{ dispute.get_reason_display }}</td>
+          <td><span class="badge-status is-{{ dispute.status|status_class }}">{{ dispute.get_status_display }}</span></td>
+          <td class="text-end amount">{{ dispute.amount|inr }}</td>
+          <td class="text-end">
+            {% if dispute.status == 'UNDER_REVIEW' or dispute.status == 'CONFIRMED' %}
+            <form method="post" action="{% url 'admin_dispute_decide' dispute.reference %}" class="d-grid gap-2" style="min-width: 220px;">
+              {% csrf_token %}
+              <input class="form-control form-control-sm" name="notes" placeholder="Decision note (optional)">
+              <div class="d-flex gap-2">
+                <button class="btn btn-sai btn-sm" type="submit" name="decision" value="approve">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>Approve &amp; recover
+                </button>
+                <button class="btn btn-sai-soft btn-sm" type="submit" name="decision" value="reject">
+                  Reject
+                </button>
+              </div>
+            </form>
+            {% else %}
+              <span class="tiny muted">-</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state__icon"><i class="bi bi-shield-check"></i></div>
+    <h3>No disputes in this view</h3>
+    <p>Disputes raised by customers in the chat appear here.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

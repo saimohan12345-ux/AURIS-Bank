@@ -1,0 +1,99 @@
+{% extends 'users/user_base.html' %}
+{% load ui %}
+{% block title %}Transactions · AURIS Bank{% endblock %}
+{% block page_title %}Transaction history{% endblock %}
+{% block page_subtitle %}Debits, credits and pending authorizations{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Ledger activity</span>
+    <h1>All transactions</h1>
+    <p>{{ account.masked_number }} · ledger balance {{ account.balance|inr }}</p>
+  </div>
+  <div class="page-head__actions">
+    <a href="{% url 'account_statement' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-journal-text me-1"></i>Statement</a>
+    <a href="{% url 'manual_transfer' %}" class="btn btn-sai btn-sm"><i class="bi bi-send me-1"></i>New transfer</a>
+  </div>
+</div>
+
+<div class="sai-card">
+  <div class="sai-card__head flex-wrap gap-2">
+    <form method="get" class="d-flex gap-2 flex-wrap" role="search">
+      <input class="form-control form-control-sm" type="search" name="q" value="{{ query }}"
+             placeholder="Reference or beneficiary" aria-label="Search transactions" style="min-width: 220px;">
+      <select class="form-select form-select-sm" name="status" style="width: auto;" aria-label="Filter status">
+        <option value="">All statuses</option>
+        {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-sai btn-sm" type="submit">Filter</button>
+      {% if query or current_status %}
+        <a href="{% url 'transaction_history' %}" class="btn btn-sai-soft btn-sm">Clear</a>
+      {% endif %}
+    </form>
+    <span class="tiny muted">{{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }}</span>
+  </div>
+
+  {% if page_obj.object_list %}
+  <div class="table-scroll">
+    <table class="table-sai">
+      <thead>
+        <tr><th>Transaction</th><th>Reference</th><th>Date</th><th>Status</th><th class="text-end">Amount</th></tr>
+      </thead>
+      <tbody>
+        {% for txn in page_obj %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              {% if txn.source_account_id == account.id %}
+                <span class="txn-icon"><i class="bi bi-arrow-up-right"></i></span>
+                <div class="txn-meta">
+                  <strong>{{ txn.beneficiary_name|default:"Transfer" }}</strong>
+                  <span>Debit · {{ txn.get_transaction_type_display }}</span>
+                </div>
+              {% else %}
+                <span class="txn-icon is-credit"><i class="bi bi-arrow-down-left"></i></span>
+                <div class="txn-meta">
+                  <strong>Credit received</strong>
+                  <span>{{ txn.get_transaction_type_display }}</span>
+                </div>
+              {% endif %}
+            </div>
+          </td>
+          <td><a href="{% url 'transaction_detail' txn.reference %}" class="mono tiny">{{ txn.reference }}</a></td>
+          <td class="tiny muted">{{ txn.created_at|date:"d M Y" }}<br>{{ txn.created_at|date:"H:i" }} IST</td>
+          <td><span class="badge-status is-{{ txn.status|status_class }}">{{ txn.get_status_display }}</span></td>
+          <td class="text-end amount {% if txn.source_account_id == account.id %}is-debit{% else %}is-credit{% endif %}">
+            {% if txn.source_account_id == account.id %}−{% else %}+{% endif %} {{ txn.amount|inr }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="d-flex justify-content-between align-items-center p-3">
+    <span class="tiny muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    <div class="d-flex gap-2">
+      {% if page_obj.has_previous %}
+        <a class="btn btn-sai-soft btn-sm" href="?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if query %}&q={{ query }}{% endif %}">Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a class="btn btn-sai btn-sm" href="?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if query %}&q={{ query }}{% endif %}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state__icon"><i class="bi bi-inbox"></i></div>
+    <h3>Nothing here yet</h3>
+    <p>{% if query or current_status %}No transactions match those filters.{% else %}Once you send or receive money, it will appear here with its ledger receipt.{% endif %}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

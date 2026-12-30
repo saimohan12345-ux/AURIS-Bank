@@ -1,0 +1,246 @@
+{% extends 'users/user_base.html' %}
+{% load ui %}
+{% block title %}Security · AURIS Bank{% endblock %}
+{% block page_title %}Security{% endblock %}
+{% block page_subtitle %}Login history, alerts and account protection{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Account protection</span>
+    <h1>Security settings</h1>
+    <p>Review recent activity and strengthen your credentials.</p>
+  </div>
+  <div class="page-head__actions">
+    <a href="{% url 'change_password' %}" class="btn btn-sai btn-sm"><i class="bi bi-key me-1"></i>Change password</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="stat-card h-100">
+      <div class="stat-card__top"><span class="stat-card__label">Login protection</span><span class="stat-card__icon"><i class="bi bi-shield-check"></i></span></div>
+      <div class="stat-card__value" style="font-size:1.1rem;">
+        {% if profile.has_transaction_pin %}
+          <span class="badge-status is-success">MPIN active</span>
+        {% else %}
+          <span class="badge-status is-warning">Set MPIN</span>
+        {% endif %}
+      </div>
+      <div class="stat-card__foot">Instant sign-in with your 4–6 digit MPIN</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card h-100">
+      <div class="stat-card__top"><span class="stat-card__label">Gmail OTP channel</span><span class="stat-card__icon is-indigo"><i class="bi bi-envelope-check"></i></span></div>
+      <div class="stat-card__value" style="font-size:1.1rem;">
+        <span class="badge-status is-success">Active</span>
+      </div>
+      <div class="stat-card__foot">Delivered to your registered email</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card h-100">
+      <div class="stat-card__top"><span class="stat-card__label">Password storage</span><span class="stat-card__icon is-amber"><i class="bi bi-lock"></i></span></div>
+      <div class="stat-card__value" style="font-size:1.1rem;">Salted hash</div>
+      <div class="stat-card__foot">Django password framework</div>
+    </div>
+  </div>
+</div>
+
+<div class="sai-card mb-3" id="transaction-pin">
+  <div class="sai-card__head">
+    <div>
+      <h2>MPIN (Login &amp; Send Money)</h2>
+      <p>Set once using a Gmail OTP, then log in and send money instantly with just your MPIN</p>
+    </div>
+    {% if profile.has_transaction_pin %}
+      <span class="badge-status is-success">Active</span>
+    {% else %}
+      <span class="badge-status is-warning">Not set</span>
+    {% endif %}
+  </div>
+  <div class="sai-card__body">
+    {% if pin_otp_verified %}
+      <div class="note mb-3">
+        <i class="bi bi-check-circle me-1 text-success"></i>
+        Gmail OTP verified! Choose your new <strong>4 to 6 digit</strong> Transaction PIN below.
+      </div>
+      <form method="post" class="row g-2 align-items-end">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="set_transaction_pin">
+        <div class="col-md-4">
+          <label class="form-label tiny fw-bold" for="pin">New Transaction PIN</label>
+          <input class="form-control" id="pin" name="pin" type="password" inputmode="numeric"
+                 minlength="4" maxlength="6" pattern="\d{4,6}" placeholder="4-6 digits" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label tiny fw-bold" for="confirm_pin">Confirm PIN</label>
+          <input class="form-control" id="confirm_pin" name="confirm_pin" type="password" inputmode="numeric"
+                 minlength="4" maxlength="6" pattern="\d{4,6}" placeholder="Re-enter PIN" required>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+          <button class="btn btn-sai btn-sm" type="submit">Save PIN</button>
+          <button class="btn btn-sai-soft btn-sm" type="submit" name="action" value="cancel_pin_otp" formnovalidate>Cancel</button>
+        </div>
+      </form>
+    {% elif pin_otp_pending %}
+      <div class="note mb-3">
+        <i class="bi bi-envelope-check me-1"></i>
+        Enter the 6-digit OTP sent to <strong>{{ masked_email }}</strong> to set or reset your Transaction PIN.
+      </div>
+      {% if debug_pin_otp %}
+        <div class="alert-sai is-warning mb-3">
+          <i class="bi bi-bug"></i>
+          <div class="tiny"><strong>Dev OTP (email failed):</strong> <span class="mono fw-bold">{{ debug_pin_otp }}</span></div>
+        </div>
+      {% endif %}
+      <form method="post" class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="verify_pin_otp">
+        <input class="form-control form-control-sm mono text-center" style="max-width:160px;" name="otp"
+               type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" placeholder="******"
+               autocomplete="one-time-code" required aria-label="Gmail OTP for PIN setup">
+        <button class="btn btn-sai btn-sm" type="submit">Verify OTP</button>
+      </form>
+      <div class="d-flex gap-3">
+        <form method="post" class="m-0">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="request_pin_otp">
+          <button type="submit" class="btn btn-link p-0 tiny text-decoration-none">Resend OTP</button>
+        </form>
+        <form method="post" class="m-0">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="cancel_pin_otp">
+          <button type="submit" class="btn btn-link p-0 tiny text-decoration-none muted">Cancel</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="row align-items-center g-3">
+        <div class="col-md-8">
+          {% if profile.has_transaction_pin %}
+            <p class="mb-1">Your Transaction PIN is <strong>active</strong>
+              {% if profile.transaction_pin_updated_at %}(updated {{ profile.transaction_pin_updated_at|date:"d M Y" }}){% endif %}.</p>
+            <p class="tiny muted mb-0">Sending money (manual or voice) only asks for this PIN — no extra Gmail OTP required.</p>
+          {% else %}
+            <p class="mb-1"><strong>No Transaction PIN set yet.</strong></p>
+            <p class="tiny muted mb-0">Verify once with a Gmail OTP to set a 4–6 digit PIN for fast transfers without waiting for OTP emails every time.</p>
+          {% endif %}
+        </div>
+        <div class="col-md-4 text-md-end">
+          <form method="post" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="request_pin_otp">
+            <button class="btn btn-sai btn-sm" type="submit">
+              <i class="bi bi-envelope-check me-1"></i>
+              {% if profile.has_transaction_pin %}Reset PIN (Gmail OTP){% else %}Set PIN (Gmail OTP){% endif %}
+            </button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sai-card mb-3">
+  <div class="sai-card__head">
+    <div>
+      <h2>Bank Transfer Limit &amp; Two-Step Verification</h2>
+      <p>Configure the threshold for high-value / huge transactions</p>
+    </div>
+    <span class="badge-pill"><i class="bi bi-shield-check"></i> 2-Step Protection</span>
+  </div>
+  <div class="sai-card__body">
+    <div class="row align-items-center g-3">
+      <div class="col-md-7">
+        <p class="mb-2">
+          Your current bank transfer limit is <strong class="text-success fs-5">{{ account.per_transaction_limit|inr }}</strong>.
+        </p>
+        <ul class="tiny muted mb-0 ps-3">
+          <li><strong>Transfers up to {{ account.per_transaction_limit|inr }}:</strong> Standard basic transfer (1 OTP required).</li>
+          <li><strong>Transfers exceeding {{ account.per_transaction_limit|inr }}:</strong> Huge transaction (<strong>Two-Step Verification with 2 OTPs</strong> required, sent to your Gmail).</li>
+          <li>You can also adjust this limit anytime via voice by saying: <em>“₹500 is my limit”</em>.</li>
+        </ul>
+      </div>
+      <div class="col-md-5">
+        <form method="post" class="p-3" style="background: rgba(255,255,255,.03); border-radius: 12px; border: 1px solid rgba(255,255,255,.08);">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_limit">
+          <label class="form-label tiny fw-bold" for="per_transaction_limit">Update Transfer Limit (₹)</label>
+          <div class="input-group input-group-sm mb-2">
+            <span class="input-group-text">₹</span>
+            <input type="number" step="0.01" min="1" class="form-control" id="per_transaction_limit" name="per_transaction_limit" value="{{ account.per_transaction_limit }}" required>
+            <button class="btn btn-sai btn-sm" type="submit">Update Limit</button>
+          </div>
+          <span class="tiny muted">e.g. 500, 1000, 5000</span>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="sai-card">
+      <div class="sai-card__head"><div><h2>Recent security events</h2><p>Newest first · no secrets are stored</p></div></div>
+      {% if events %}
+      <div class="table-scroll">
+        <table class="table-sai">
+          <thead><tr><th>Event</th><th>Severity</th><th>When</th><th>Details</th></tr></thead>
+          <tbody>
+            {% for event in events %}
+            <tr>
+              <td><strong class="tiny">{{ event.get_event_type_display }}</strong></td>
+              <td>
+                <span class="badge-status {% if event.severity == 'CRITICAL' %}is-danger{% elif event.severity == 'WARNING' %}is-warning{% else %}is-success{% endif %}">
+                  {{ event.severity|capfirst }}
+                </span>
+              </td>
+              <td class="tiny muted">{{ event.created_at|date:"d M Y" }}<br>{{ event.created_at|date:"H:i" }}</td>
+              <td class="tiny">{{ event.description|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-state__icon"><i class="bi bi-shield-check"></i></div>
+          <h3>No security events yet</h3>
+          <p>Login attempts, OTP failures and password changes will appear here.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="sai-card mb-3">
+      <div class="sai-card__head"><div><h2>Login history</h2><p>Last 15 authentication events</p></div></div>
+      <div class="sai-card__body">
+        <div class="timeline">
+          {% for event in login_events %}
+            <div class="timeline-item">
+              <strong>{{ event.get_event_type_display }}</strong>
+              <span>{{ event.created_at|date:"d M Y, H:i" }}</span>
+              {% if event.ip_address %}<p class="mono">{{ event.ip_address }}</p>{% endif %}
+            </div>
+          {% empty %}
+            <p class="tiny muted mb-0">No login history available.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="sai-card">
+      <div class="sai-card__head"><div><h2>Protect your account</h2><p>Good habits</p></div></div>
+      <div class="sai-card__body">
+        <div class="timeline">
+          <div class="timeline-item"><strong>Never share OTPs</strong><span>Staff will never ask for a code</span></div>
+          <div class="timeline-item"><strong>Check beneficiary names</strong><span>New payees are higher risk for 24 hours</span></div>
+          <div class="timeline-item"><strong>Report suspicious logins</strong><span>Change your password immediately</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

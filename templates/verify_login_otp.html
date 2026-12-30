@@ -1,0 +1,61 @@
+{% extends 'auth_base.html' %}
+{% block title %}Verify your login · AURIS Bank{% endblock %}
+{% block aside_title %}Two steps. One trusted session.{% endblock %}
+{% block aside_text %}Your password is never enough on its own. Enter the six-digit code we sent to your registered Gmail / email address to complete the login.{% endblock %}
+
+{% block auth_content %}
+  <span class="eyebrow">Step 2 of 2</span>
+  <h1>Verify your login</h1>
+  <p class="auth-card__lead">
+    Enter the six-digit code sent to your registered email
+    {% if masked_email %}(<strong>{{ masked_email }}</strong>){% endif %}.
+    It expires in five minutes.
+  </p>
+
+  {% if msg %}
+    <div class="alert-sai is-error mb-3"><i class="bi bi-exclamation-octagon"></i><div>{{ msg }}</div></div>
+  {% endif %}
+
+  {% if not otp_sent and not debug_otp %}
+    <div class="alert-sai is-warning mb-3">
+      <i class="bi bi-envelope-exclamation"></i>
+      <div>
+        <strong>Email OTP delivery failed:</strong> {{ otp_error|default:"Could not send the code to your email address." }}
+        <div class="tiny mt-1">Please check your spam folder or verify email SMTP settings, then click <strong>Resend code</strong>.</div>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if debug_otp %}
+    <div class="alert-sai is-warning mb-3">
+      <i class="bi bi-bug"></i>
+      <div>
+        <strong>Development OTP (email delivery failed):</strong>
+        <span class="mono fw-bold ms-1">{{ debug_otp }}</span>
+      </div>
+    </div>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <label class="form-label" for="otp">Verification code</label>
+    <input class="form-control otp-input mb-3" id="otp" name="otp" type="password" inputmode="numeric"
+           autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="******"
+           aria-label="Six digit verification code" required>
+    <button type="submit" class="btn btn-sai">Verify and continue <i class="bi bi-shield-check ms-1"></i></button>
+  </form>
+
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <form method="post" class="m-0">
+      {% csrf_token %}
+      <input type="hidden" name="resend" value="1">
+      <button type="submit" class="btn btn-link p-0 tiny fw-semibold text-decoration-none">Resend code</button>
+    </form>
+    <a href="{% url 'user_login' %}" class="tiny text-decoration-none muted">Use a different account</a>
+  </div>
+
+  <div class="note mt-4">
+    <i class="bi bi-info-circle me-1"></i>
+    Never share this code. AURIS Bank staff will never ask for it.
+  </div>
+{% endblock %}

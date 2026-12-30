@@ -1,0 +1,30 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Django runtime & personal artifacts
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+var/
+evidence_files/
+Documents/
+*.docx
+1791856969103.jpg
+*.log
+.vercel/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

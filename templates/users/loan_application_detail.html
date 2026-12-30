@@ -1,0 +1,235 @@
+{% extends 'users/user_base.html' %}
+{% load ui %}
+{% block title %}{{ application.reference }} · Loan · AURIS Bank{% endblock %}
+{% block page_title %}Loan application{% endblock %}
+{% block page_subtitle %}{{ application.reference }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ application.product.name }}</span>
+    <h1 class="mono" style="font-size:1.45rem;">{{ application.reference }}</h1>
+    <p>Submitted {{ application.submitted_at|date:"d M Y, H:i"|default:application.created_at|date:"d M Y, H:i" }} IST</p>
+  </div>
+  <div class="page-head__actions">
+    <a href="{% url 'loan_portal' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-arrow-left me-1"></i>My loans</a>
+    <a href="{% url 'doubt_center' %}" class="btn btn-sai btn-sm"><i class="bi bi-chat-square-text me-1"></i>Ask about this</a>
+  </div>
+</div>
+
+<div class="status-track mb-3">
+  <div class="status-track__item is-done"><i class="bi bi-send-check"></i>Submitted</div>
+  <div class="status-track__item {% if documents %}is-done{% elif application.status == 'DOCUMENTS_PENDING' %}is-current{% endif %}">
+    <i class="bi bi-file-earmark-arrow-up"></i>Documents
+  </div>
+  <div class="status-track__item {% if application.status == 'UNDER_REVIEW' %}is-current{% elif application.status == 'APPROVED' or application.status == 'REJECTED' or application.status == 'DISBURSED' %}is-done{% endif %}">
+    <i class="bi bi-search"></i>Review
+  </div>
+  <div class="status-track__item {% if application.status == 'APPROVED' %}is-current{% elif application.status == 'DISBURSED' %}is-done{% elif application.status == 'REJECTED' %}is-current{% endif %}">
+    <i class="bi bi-patch-check"></i>Decision
+  </div>
+  <div class="status-track__item {% if application.status == 'DISBURSED' %}is-done{% endif %}">
+    <i class="bi bi-bank"></i>Disbursed
+  </div>
+</div>
+
+{% if application.status == 'REJECTED' %}
+  <div class="alert-sai is-error mb-3">
+    <i class="bi bi-x-octagon"></i>
+    <div>
+      <strong>Application declined.</strong>
+      {{ application.decision_reason|default:"The bank recorded a negative decision." }}
+    </div>
+  </div>
+{% elif application.status == 'APPROVED' %}
+  <div class="alert-sai mb-3">
+    <i class="bi bi-check-circle"></i>
+    <div>
+      <strong>Approved subject to the recorded terms.</strong>
+      Approved amount {{ application.approved_amount|inr }} over {{ application.tenure_months }} months.
+      {{ application.decision_reason }}
+    </div>
+  </div>
+{% elif application.status == 'DOCUMENTS_PENDING' %}
+  <div class="alert-sai is-warning mb-3">
+    <i class="bi bi-file-earmark-plus"></i>
+    <div><strong>Documents requested.</strong> {{ application.decision_reason }}</div>
+  </div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="sai-card mb-3">
+      <div class="sai-card__head">
+        <div><h2>Application summary</h2><p>Values recorded at submission</p></div>
+        <span class="badge-status is-{{ application.status|status_class }}">{{ application.get_status_display }}</span>
+      </div>
+      <div class="sai-card__body">
+        <div class="detail-list">
+          <div class="detail-list__row"><dt>Product</dt><dd>{{ application.product.name }}</dd></div>
+          <div class="detail-list__row"><dt>Requested amount</dt><dd>{{ application.requested_amount|inr }}</dd></div>
+          <div class="detail-list__row"><dt>Tenure</dt><dd>{{ application.tenure_months }} months</dd></div>
+          <div class="detail-list__row"><dt>Indicative EMI</dt><dd>{{ application.indicative_emi|inr|default:"—" }}</dd></div>
+          {% if application.approved_amount %}
+          <div class="detail-list__row"><dt>Approved amount</dt><dd>{{ application.approved_amount|inr }}</dd></div>
+          {% endif %}
+          <div class="detail-list__row"><dt>Monthly income</dt><dd>{{ application.monthly_income|inr }}</dd></div>
+          <div class="detail-list__row"><dt>Employment</dt><dd>{{ application.get_employment_type_display }} · {{ application.employment_months }} months</dd></div>
+          <div class="detail-list__row"><dt>Existing obligations</dt><dd>{{ application.existing_monthly_obligations|inr }}</dd></div>
+          {% if application.purpose %}<div class="detail-list__row"><dt>Purpose</dt><dd>{{ application.purpose }}</dd></div>{% endif %}
+          {% if application.decided_at %}
+          <div class="detail-list__row"><dt>Decision recorded</dt><dd>{{ application.decided_at|date:"d M Y, H:i" }}</dd></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="sai-card mb-3">
+      <div class="sai-card__head">
+        <div><h2>Indicative eligibility</h2><p>Calculated from the published policy</p></div>
+        <span class="badge-status {% if application.indicative_eligible %}is-success{% else %}is-warning{% endif %}">
+          {% if application.indicative_eligible %}Within policy{% else %}Outside policy{% endif %}
+        </span>
+      </div>
+      <div class="sai-card__body">
+        <div class="row g-2">
+          {% for check in application.eligibility_reasons %}
+            <div class="col-sm-6">
+              <div class="source-card">
+                <div class="source-card__head">
+                  <strong>{{ check.name|cut:"_"|capfirst }}</strong>
+                  {% if check.passed %}
+                    <span class="badge-status is-success">Pass</span>
+                  {% else %}
+                    <span class="badge-status {% if check.blocking %}is-danger{% else %}is-warning{% endif %}">{% if check.blocking %}Not met{% else %}Verify{% endif %}</span>
+                  {% endif %}
+                </div>
+                <p>{{ check.message }}</p>
+              </div>
+            </div>
+          {% empty %}
+            <p class="tiny muted mb-0">No eligibility checks were recorded.</p>
+          {% endfor %}
+        </div>
+        <div class="note mt-3">
+          This assessment is indicative only. Final approval depends on document verification and the
+          authorised officer's decision.
+        </div>
+      </div>
+    </div>
+
+    <div class="sai-card">
+      <div class="sai-card__head"><div><h2>Documents</h2><p>Checklist and secure uploads</p></div></div>
+      <div class="sai-card__body">
+        <div class="pill-list mb-3">
+          {% for item in documents_checklist %}
+            <span class="pill {% if item.uploaded %}pill--ok{% else %}pill--warn{% endif %}">
+              <i class="bi {% if item.uploaded %}bi-check-circle{% else %}bi-hourglass{% endif %} me-1"></i>{{ item.name }}
+            </span>
+          {% endfor %}
+        </div>
+
+        {% if documents %}
+          <div class="table-scroll mb-3">
+            <table class="table-sai">
+              <thead><tr><th>Document</th><th>Uploaded</th><th>Status</th><th class="text-end">File</th></tr></thead>
+              <tbody>
+                {% for document in documents %}
+                <tr>
+                  <td><strong class="tiny">{{ document.document_type }}</strong><div class="tiny muted">{{ document.original_name }}</div></td>
+                  <td class="tiny muted">{{ document.uploaded_at|date:"d M Y, H:i" }}</td>
+                  <td><span class="badge-status is-{{ document.status|status_class }}">{{ document.get_status_display }}</span></td>
+                  <td class="text-end">
+                    <a class="btn btn-sai-soft btn-sm" href="{% url 'loan_document_download' document.pk %}">
+                      <i class="bi bi-download"></i>
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="tiny muted">No documents uploaded yet.</p>
+        {% endif %}
+
+        {% if application.is_open %}
+        <form method="post" action="{% url 'loan_document_upload' application.reference %}"
+              enctype="multipart/form-data" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <div class="col-sm-5">
+            <label class="form-label" for="{{ document_form.document_type.id_for_label }}">Document type</label>
+            {{ document_form.document_type }}
+          </div>
+          <div class="col-sm-5">
+            <label class="form-label" for="{{ document_form.file.id_for_label }}">File</label>
+            {{ document_form.file }}
+          </div>
+          <div class="col-sm-2">
+            <button class="btn btn-sai w-100" type="submit">Upload</button>
+          </div>
+          <div class="col-12"><div class="form-text">PDF, JPG or PNG up to 5 MB. Stored securely inside the portal.</div></div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    {% if disbursement %}
+    <div class="sai-card mb-3">
+      <div class="sai-card__head"><div><h2>Disbursement</h2><p>Simulated credit to your account</p></div></div>
+      <div class="sai-card__body">
+        <div class="emi-result mb-3">
+          <span>Amount disbursed</span>
+          <strong>{{ disbursement.amount|inr }}</strong>
+          <span class="mono">{{ disbursement.reference }}</span>
+        </div>
+        <div class="detail-list">
+          <div class="detail-list__row"><dt>Recorded by</dt><dd>{{ disbursement.disbursed_by.username }}</dd></div>
+          <div class="detail-list__row"><dt>Date</dt><dd>{{ disbursement.disbursed_at|date:"d M Y, H:i" }}</dd></div>
+          <div class="detail-list__row"><dt>Note</dt><dd>{{ disbursement.note }}</dd></div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="sai-card mb-3">
+      <div class="sai-card__head"><div><h2>Application timeline</h2><p>Customer-visible events</p></div></div>
+      <div class="sai-card__body">
+        <div class="timeline">
+          {% for review in reviews %}
+            <div class="timeline-item">
+              <strong>{{ review.action|cut:"_"|capfirst }}</strong>
+              <span>{{ review.created_at|date:"d M Y, H:i" }}</span>
+              {% if review.notes and review.action != 'INTERNAL_NOTE' %}<p>{{ review.notes }}</p>{% endif %}
+            </div>
+          {% empty %}
+            <div class="timeline-item"><strong>Submitted</strong><span>{{ application.created_at|date:"d M Y, H:i" }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    {% if schedule %}
+    <div class="sai-card">
+      <div class="sai-card__head"><div><h2>Repayment schedule</h2><p>First 12 instalments</p></div></div>
+      <div class="table-scroll">
+        <table class="table-sai">
+          <thead><tr><th>#</th><th>Due</th><th class="text-end">EMI</th></tr></thead>
+          <tbody>
+            {% for row in schedule %}
+            <tr>
+              <td class="tiny">{{ row.installment_number }}</td>
+              <td class="tiny">{{ row.due_date|date:"d M Y" }}</td>
+              <td class="text-end amount">{{ row.total|inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

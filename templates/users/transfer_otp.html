@@ -1,0 +1,174 @@
+{% extends 'users/user_base.html' %}
+{% load ui %}
+{% block title %}Verify transfer · AURIS Bank{% endblock %}
+{% block page_title %}Verify transfer{% endblock %}
+{% block page_subtitle %}Confirm the amount and enter the email verification code{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Step 2 of 3</span>
+    <h1>Confirm your transfer</h1>
+    <p>Your money has not moved yet. The debit and credit post together after verification.</p>
+  </div>
+  <div class="page-head__actions">
+    <a href="{% url 'transaction_detail' transaction.reference %}" class="btn btn-sai-soft btn-sm">View transaction</a>
+  </div>
+</div>
+
+<div class="stepper">
+  <span class="step is-done"><span class="step__num"><i class="bi bi-check2"></i></span> Details</span>
+  <span class="step-divider"></span>
+  <span class="step is-active"><span class="step__num">2</span> Verification</span>
+  <span class="step-divider"></span>
+  <span class="step"><span class="step__num">3</span> Completed</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="sai-card">
+      <div class="sai-card__head">
+        <div><h2>Transaction summary</h2><p class="mono">{{ transaction.reference }}</p></div>
+        <span class="badge-status is-{{ transaction.status|status_class }}">{{ transaction.get_status_display }}</span>
+      </div>
+      <div class="sai-card__body">
+        <div class="text-center py-2 mb-3">
+          <div class="tiny muted">You are sending</div>
+          <div style="font-size:2.2rem; font-weight:800; letter-spacing:-.02em;">{{ transaction.amount|inr }}</div>
+          <div class="tiny muted">to {{ transaction.beneficiary_name }} · XXXX{{ transaction.beneficiary_account_number|slice:"-4:" }}</div>
+        </div>
+        <div class="detail-list">
+          <div class="detail-list__row"><dt>From</dt><dd>{{ transaction.source_account.masked_number }}</dd></div>
+          <div class="detail-list__row"><dt>Beneficiary account</dt><dd>XXXX{{ transaction.beneficiary_account_number|slice:"-4:" }}</dd></div>
+          {% if transaction.remarks %}<div class="detail-list__row"><dt>Remarks</dt><dd>{{ transaction.remarks }}</dd></div>{% endif %}
+          <div class="detail-list__row"><dt>Risk assessment</dt><dd><span class="badge-status {% if transaction.risk_level == 'HIGH' %}is-danger{% elif transaction.risk_level == 'MEDIUM' %}is-warning{% else %}is-success{% endif %}">{{ transaction.risk_level|capfirst }}</span></dd></div>
+          <div class="detail-list__row"><dt>Available before transfer</dt><dd>{{ available_balance|inr }}</dd></div>
+        </div>
+        <div class="note mt-3">
+          <i class="bi bi-exclamation-triangle me-1"></i>
+          If the amount or beneficiary is wrong, cancel now. A completed transfer cannot be cancelled.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="sai-card">
+      <div class="sai-card__head">
+        <div>
+          <h2>{% if use_pin %}Enter Transaction PIN{% elif transaction.requires_two_step %}Two-Step Verification{% else %}Enter verification code{% endif %}</h2>
+          <p>{% if use_pin %}Confirm this transfer with your 4–6 digit Transaction PIN{% elif transaction.requires_two_step %}Two OTPs sent to your registered email address{% else %}Sent to your registered email address{% endif %}</p>
+        </div>
+        <i class="bi {% if use_pin %}bi-key-fill{% else %}bi-envelope-check{% endif %}" style="font-size:1.4rem; color:#0f766e;"></i>
+      </div>
+      <div class="sai-card__body">
+        {% if use_pin %}
+          <div class="alert-sai is-info mb-3">
+            <i class="bi bi-shield-lock"></i>
+            <div>No email OTP needed! Enter your Transaction PIN to confirm this transfer.</div>
+          </div>
+          <form method="post" novalidate>
+            {% csrf_token %}
+            <label class="form-label" for="otp">Transaction PIN</label>
+            <input class="form-control otp-input mb-3" id="otp" name="otp" type="password" inputmode="numeric"
+                   autocomplete="off" minlength="4" maxlength="6" pattern="\d{4,6}" placeholder="••••"
+                   aria-label="Transaction PIN" required>
+            <button type="submit" class="btn btn-sai w-100">
+              Confirm &amp; send {{ transaction.amount|inr }} <i class="bi bi-shield-check ms-1"></i>
+            </button>
+          </form>
+          <div class="text-center mt-2">
+            <a href="{% url 'security_settings' %}#transaction-pin" class="tiny text-decoration-none">Forgot or change Transaction PIN?</a>
+          </div>
+        {% else %}
+        {% if transaction.requires_two_step %}
+          <div class="alert-sai is-danger mb-3">
+            <i class="bi bi-shield-exclamation"></i>
+            <div>
+              <strong>Huge Transaction Detected:</strong> This transfer of <strong>{{ transaction.amount|inr }}</strong> exceeds your bank limit of <strong>{{ transaction.source_account.per_transaction_limit|inr }}</strong>. Two-step verification is required to confirm this transaction. Please enter both OTPs.
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="alert-sai is-info mb-3">
+          <i class="bi bi-shield-lock"></i>
+          <div>
+            {% if transaction.requires_two_step %}
+              Please check your registered email inbox (including Spam/Promotions) and enter both verification codes (OTP 1 &amp; OTP 2).
+            {% else %}
+              Please check your registered email inbox (including Spam/Promotions) and enter the verification code.
+            {% endif %}
+          </div>
+        </div>
+
+        {% if transaction.requires_two_step and debug_otp1 and debug_otp2 %}
+          <div class="alert-sai is-warning mb-3">
+            <i class="bi bi-bug"></i>
+            <div>
+              <strong>Development OTPs (email delivery failed):</strong>
+              Code 1: <span class="mono fw-bold">{{ debug_otp1 }}</span> ·
+              Code 2: <span class="mono fw-bold">{{ debug_otp2 }}</span>
+            </div>
+          </div>
+        {% elif debug_otp %}
+          <div class="alert-sai is-warning mb-3">
+            <i class="bi bi-bug"></i>
+            <div>
+              <strong>Development OTP (email delivery failed):</strong>
+              <span class="mono fw-bold ms-1">{{ debug_otp }}</span>
+            </div>
+          </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if transaction.requires_two_step %}
+            <div class="row g-2 mb-3">
+              <div class="col-sm-6">
+                <label class="form-label" for="otp">1️⃣ Primary OTP (Code 1)</label>
+                <input class="form-control otp-input" id="otp" name="otp" type="password" inputmode="numeric"
+                       autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="******"
+                       aria-label="First transaction verification code" required>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label" for="otp2">2️⃣ Security OTP (Code 2)</label>
+                <input class="form-control otp-input" id="otp2" name="otp2" type="password" inputmode="numeric"
+                       maxlength="6" pattern="\d{6}" placeholder="******"
+                       aria-label="Second transaction verification code" required>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-sai w-100">
+              Verify Both Codes & Send {{ transaction.amount|inr }} <i class="bi bi-shield-check ms-1"></i>
+            </button>
+          {% else %}
+            <label class="form-label" for="otp">Six-digit code</label>
+            <input class="form-control otp-input mb-3" id="otp" name="otp" type="password" inputmode="numeric"
+                   autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="******"
+                   aria-label="Transaction verification code" required>
+            <button type="submit" class="btn btn-sai w-100">
+              Verify and send {{ transaction.amount|inr }} <i class="bi bi-shield-check ms-1"></i>
+            </button>
+          {% endif %}
+        </form>
+        {% endif %}
+
+        <form method="post" class="mt-2" data-confirm="Cancel this pending transfer? No money will be debited.">
+          {% csrf_token %}
+          <input type="hidden" name="cancel" value="1">
+          <button type="submit" class="btn btn-sai-danger w-100 btn-sm">Cancel transfer</button>
+        </form>
+
+        <div class="detail-list mt-4">
+          <div class="detail-list__row"><dt>Code validity</dt><dd>5 minutes</dd></div>
+          <div class="detail-list__row"><dt>Attempts allowed</dt><dd>5</dd></div>
+          <div class="detail-list__row"><dt>Reference</dt><dd class="mono">{{ transaction.reference }}</dd></div>
+        </div>
+
+        <div class="note mt-3">
+          The code is single-use and tied to this exact amount and beneficiary. Never share it.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'auth_base.html' %}
+{% block title %}Bank Login · AURIS Bank{% endblock %}
+{% block aside_title %}Privileged access, fully audited.{% endblock %}
+{% block aside_text %}Bank administrator accounts manage customer balances, limits, and approvals. Default Bank ID: <strong>bank</strong> | Password: <strong>bank</strong>.{% endblock %}
+
+{% block auth_content %}
+  <span class="badge-pill badge-pill--indigo mb-2"><i class="bi bi-shield-lock"></i> Bank Staff / Admin</span>
+  <h1>Bank Login</h1>
+  <p class="auth-card__lead">Sign in with Bank ID <code>bank</code> and password <code>bank</code> to manage customer balances and limits.</p>
+
+  {% if error %}
+    <div class="alert-sai is-error mb-3"><i class="bi bi-exclamation-octagon"></i><div>{{ error }}</div></div>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label" for="username">Bank ID / Username</label>
+      <input class="form-control" id="username" name="username" autocomplete="username" placeholder="e.g. bank" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="password">Password</label>
+      <input class="form-control" type="password" id="password" name="password"
+             autocomplete="current-password" placeholder="e.g. bank" required>
+    </div>
+    <button type="submit" class="btn btn-sai">Sign in as Bank Admin <i class="bi bi-arrow-right ms-1"></i></button>
+  </form>
+
+  <p class="text-center tiny mt-3 mb-0">
+    <a href="{% url 'user_login' %}">Customer sign in</a>
+  </p>
+{% endblock %}

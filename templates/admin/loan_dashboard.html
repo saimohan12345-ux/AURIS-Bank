@@ -1,0 +1,90 @@
+{% extends 'admin/admin_base.html' %}
+{% load ui %}
+{% block title %}Loan applications · Admin · AURIS Bank{% endblock %}
+{% block page_title %}Loan applications{% endblock %}
+{% block page_subtitle %}Review, decide and disburse — with permissions enforced server-side{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Lending operations</span>
+    <h1>Application queue</h1>
+    <p>Only an approver with the <code>loans.approve_loan</code> permission can record a decision.</p>
+  </div>
+  <div class="page-head__actions">
+    {% if can_manage_policy %}
+      <a href="{% url 'admin_loan_policy' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-sliders2 me-1"></i>Loan policies</a>
+    {% endif %}
+    <a href="{% url 'admin_home' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-arrow-left me-1"></i>Console</a>
+  </div>
+</div>
+
+<div class="kpi-strip mb-3">
+  <div class="kpi"><span>Open</span><strong>{{ stats.open }}</strong></div>
+  <div class="kpi"><span>Approved</span><strong>{{ stats.approved }}</strong></div>
+  <div class="kpi"><span>Rejected</span><strong>{{ stats.rejected }}</strong></div>
+  <div class="kpi"><span>Disbursed</span><strong>{{ stats.disbursed }}</strong></div>
+</div>
+
+<div class="sai-card">
+  <div class="sai-card__head flex-wrap gap-2">
+    <form method="get" class="d-flex gap-2 flex-wrap" role="search">
+      <input class="form-control form-control-sm" type="search" name="q" value="{{ query }}"
+             placeholder="Reference, username or email" aria-label="Search applications" style="min-width: 220px;">
+      <select class="form-select form-select-sm" name="status" style="width:auto;" aria-label="Status">
+        <option value="">All statuses</option>
+        {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <select class="form-select form-select-sm" name="product" style="width:auto;" aria-label="Product">
+        <option value="">All products</option>
+        {% for product in products %}
+          <option value="{{ product.code }}" {% if current_product == product.code %}selected{% endif %}>{{ product.name }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-sai btn-sm" type="submit">Filter</button>
+      {% if query or current_status or current_product %}
+        <a href="{% url 'admin_loan_dashboard' %}" class="btn btn-sai-soft btn-sm">Clear</a>
+      {% endif %}
+    </form>
+    <span class="tiny muted">{{ applications|length }} shown</span>
+  </div>
+
+  {% if applications %}
+  <div class="table-scroll">
+    <table class="table-sai">
+      <thead>
+        <tr><th>Application</th><th>Applicant</th><th>Product</th><th class="text-end">Amount</th><th>Status</th><th>Submitted</th><th class="text-end"></th></tr>
+      </thead>
+      <tbody>
+        {% for application in applications %}
+        <tr>
+          <td><span class="mono tiny">{{ application.reference }}</span></td>
+          <td>
+            <div class="txn-meta">
+              <strong>{{ application.applicant.first_name|default:application.applicant.username }}</strong>
+              <span>{{ application.applicant.email }}</span>
+            </div>
+          </td>
+          <td class="tiny">{{ application.product.name }}<div class="tiny muted">{{ application.tenure_months }} months</div></td>
+          <td class="text-end amount">{{ application.requested_amount|inr }}</td>
+          <td><span class="badge-status is-{{ application.status|status_class }}">{{ application.get_status_display }}</span></td>
+          <td class="tiny muted">{{ application.submitted_at|date:"d M Y"|default:"—" }}</td>
+          <td class="text-end">
+            <a href="{% url 'admin_loan_detail' application.reference %}" class="btn btn-sai-soft btn-sm">Review</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state__icon"><i class="bi bi-inbox"></i></div>
+    <h3>No applications match</h3>
+    <p>Customer submissions appear here after they accept the declaration.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

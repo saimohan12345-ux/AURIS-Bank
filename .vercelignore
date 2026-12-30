@@ -1,0 +1,24 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Local runtime DB, uploads, and personal/doc artifacts
+db.sqlite3
+db.sqlite3-journal
+evidence_files/
+Documents/
+media/
+var/
+staticfiles/
+*.docx
+1791856969103.jpg
+
+# Python / editor
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+venv/
+.idea/
+.vscode/

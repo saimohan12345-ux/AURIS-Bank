@@ -1,0 +1,33 @@
+{% extends 'auth_base.html' %}
+{% block title %}Verify reset code · AURIS Bank{% endblock %}
+{% block aside_title %}Prove it is really you.{% endblock %}
+{% block aside_text %}The reset code is single-use, expires shortly, and is tied to this recovery session. After verification you can set a new password.{% endblock %}
+
+{% block auth_content %}
+  <span class="eyebrow">Account recovery</span>
+  <h1>Enter the reset code</h1>
+  <p class="auth-card__lead">Enter the six-digit code we sent to your registered email address.</p>
+
+  {% if debug_otp %}
+    <div class="alert-sai is-warning mb-3">
+      <i class="bi bi-bug"></i>
+      <div>
+        <strong>Development OTP (email delivery failed):</strong>
+        <span class="mono fw-bold ms-1">{{ debug_otp }}</span>
+      </div>
+    </div>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <label class="form-label" for="otp">Reset code</label>
+    <input class="form-control otp-input mb-3" id="otp" name="otp" type="password" inputmode="numeric"
+           autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="******"
+           aria-label="Six digit reset code" required>
+    <button type="submit" class="btn btn-sai">Verify code <i class="bi bi-shield-check ms-1"></i></button>
+  </form>
+
+  <p class="text-center tiny mt-3 mb-0">
+    <a href="{% url 'forgot_password' %}">Request a new code</a>
+  </p>
+{% endblock %}

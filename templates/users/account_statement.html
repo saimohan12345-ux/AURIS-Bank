@@ -1,0 +1,107 @@
+{% extends 'users/user_base.html' %}
+{% load ui %}
+{% block title %}Statement · AURIS Bank{% endblock %}
+{% block page_title %}Account statement{% endblock %}
+{% block page_subtitle %}Posted ledger entries for {{ account.masked_number }}{% endblock %}
+
+{% block content %}
+<div class="page-head no-print">
+  <div>
+    <span class="eyebrow">Statement</span>
+    <h1>Ledger statement</h1>
+    <p>{{ account.get_account_type_display }} · {{ account.masked_number }} · {{ account.currency }}</p>
+  </div>
+  <div class="page-head__actions">
+    <button class="btn btn-sai-soft btn-sm" type="button" data-print><i class="bi bi-printer me-1"></i>Print</button>
+    <a href="{% url 'transaction_history' %}" class="btn btn-sai btn-sm"><i class="bi bi-clock-history me-1"></i>History</a>
+  </div>
+</div>
+
+<div class="sai-card mb-3 no-print">
+  <div class="sai-card__body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-sm-4">
+        <label class="form-label" for="{{ form.start.id_for_label }}">From</label>
+        {{ form.start }}
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label" for="{{ form.end.id_for_label }}">To</label>
+        {{ form.end }}
+      </div>
+      <div class="col-sm-4 d-flex gap-2">
+        <button class="btn btn-sai w-100" type="submit">Apply</button>
+        <a class="btn btn-sai-soft" href="{% url 'account_statement' %}">Reset</a>
+      </div>
+      {% for error in form.non_field_errors %}
+        <div class="col-12"><div class="field-error">{{ error }}</div></div>
+      {% endfor %}
+    </form>
+  </div>
+</div>
+
+<div class="sai-card">
+  <div class="sai-card__body" style="padding-bottom: .6rem;">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="brand-mark" style="width:34px;height:34px;border-radius:10px;font-size:.9rem;"><i class="bi bi-bank2"></i></span>
+          <div>
+            <strong style="display:block;">AURIS Bank</strong>
+            <span class="tiny muted">Simulated account statement</span>
+          </div>
+        </div>
+        <div class="mt-3 tiny">
+          <strong>{{ user.banking_profile.name|default:user.username }}</strong><br>
+          Account {{ account.masked_number }} · {{ account.get_account_type_display }}
+        </div>
+      </div>
+      <div class="text-end tiny">
+        <span class="muted">Generated</span><br>
+        <strong>{% now "d M Y, H:i" %} IST</strong><br>
+        <span class="muted">Available {{ available_balance|inr }}</span>
+      </div>
+    </div>
+  </div>
+
+  {% if entries %}
+  <div class="table-scroll">
+    <table class="table-sai">
+      <thead>
+        <tr><th>Date</th><th>Description</th><th>Reference</th><th class="text-end">Debit</th><th class="text-end">Credit</th><th class="text-end">Balance</th></tr>
+      </thead>
+      <tbody>
+        {% for entry in entries %}
+        <tr>
+          <td class="tiny">{{ entry.created_at|date:"d M Y" }}<br><span class="muted">{{ entry.created_at|date:"H:i" }}</span></td>
+          <td>
+            <strong class="tiny">{{ entry.transaction.get_transaction_type_display }}</strong>
+            <div class="tiny muted">
+              {% if entry.direction == 'DEBIT' %}To {{ entry.transaction.beneficiary_name|default:"account" }}
+              {% else %}From {{ entry.transaction.initiated_by.first_name|default:"AURIS customer" }}{% endif %}
+            </div>
+          </td>
+          <td class="mono tiny">{{ entry.transaction.reference }}</td>
+          <td class="text-end amount is-debit">{% if entry.direction == 'DEBIT' %}{{ entry.amount|inr }}{% else %}—{% endif %}</td>
+          <td class="text-end amount is-credit">{% if entry.direction == 'CREDIT' %}{{ entry.amount|inr }}{% else %}—{% endif %}</td>
+          <td class="text-end mono tiny">{{ entry.balance_after|inr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state__icon"><i class="bi bi-journal-x"></i></div>
+    <h3>No entries in this period</h3>
+    <p>Try widening the dates or make a transfer to create ledger activity.</p>
+  </div>
+  {% endif %}
+
+  <div class="p-3 border-top">
+    <p class="tiny muted mb-0">
+      This is a simulated statement for an academic project. Entry balances are taken from the
+      double-entry ledger at posting time; no real funds are represented.
+    </p>
+  </div>
+</div>
+{% endblock %}

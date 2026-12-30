@@ -1,0 +1,138 @@
+{% extends 'users/user_base.html' %}
+{% load ui %}
+{% block title %}{{ transaction.reference }} · AURIS Bank{% endblock %}
+{% block page_title %}Transaction detail{% endblock %}
+{% block page_subtitle %}{{ transaction.reference }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Transaction</span>
+    <h1 class="mono" style="font-size:1.45rem;">{{ transaction.reference }}</h1>
+    <p>Recorded in the double-entry ledger. Debits and credits are committed atomically.</p>
+  </div>
+  <div class="page-head__actions">
+    <a href="{% url 'transaction_history' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-arrow-left me-1"></i>History</a>
+    {% if transaction.status == 'AWAITING_OTP' %}
+      <a href="{% url 'transfer_otp' transaction.reference %}" class="btn btn-sai btn-sm"><i class="bi bi-shield-check me-1"></i>Enter OTP</a>
+    {% endif %}
+    {% if transaction.is_pending %}
+      <form method="post" action="{% url 'cancel_transfer' transaction.reference %}" class="m-0"
+            data-confirm="Cancel this pending transfer? No money will be debited.">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sai-danger btn-sm">Cancel transfer</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="sai-card mb-3">
+      <div class="sai-card__head">
+        <div>
+          <h2>Transfer summary</h2>
+          <p>{{ transaction.created_at|date:"d M Y, H:i" }} IST</p>
+        </div>
+        <span class="badge-status is-{{ transaction.status|status_class }}">{{ transaction.get_status_display }}</span>
+      </div>
+      <div class="sai-card__body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <div>
+            <div class="tiny muted">Amount</div>
+            <div style="font-size:2rem; font-weight:800; letter-spacing:-.03em;">{{ transaction.amount|inr }}</div>
+          </div>
+          <span class="badge-pill {% if transaction.risk_level == 'HIGH' %}badge-pill--dark{% endif %}">
+            Risk: {{ transaction.risk_level|capfirst }}
+          </span>
+        </div>
+
+        <div class="detail-list">
+          <div class="detail-list__row"><dt>Debit account</dt><dd>{{ transaction.source_account.masked_number|default:"—" }}</dd></div>
+          <div class="detail-list__row"><dt>Credit account</dt><dd>{{ transaction.destination_account.masked_number|default:"—" }}</dd></div>
+          <div class="detail-list__row"><dt>Beneficiary</dt><dd>{{ transaction.beneficiary_name|default:"—" }}</dd></div>
+          <div class="detail-list__row"><dt>Beneficiary account</dt><dd>XXXX{{ transaction.beneficiary_account_number|slice:"-4:" }}</dd></div>
+          <div class="detail-list__row"><dt>Type</dt><dd>{{ transaction.get_transaction_type_display }}</dd></div>
+          {% if transaction.remarks %}<div class="detail-list__row"><dt>Remarks</dt><dd>{{ transaction.remarks }}</dd></div>{% endif %}
+          <div class="detail-list__row"><dt>Created</dt><dd>{{ transaction.created_at|date:"d M Y, H:i:s" }}</dd></div>
+          <div class="detail-list__row"><dt>Completed</dt><dd>{{ transaction.completed_at|date:"d M Y, H:i:s"|default:"Not completed" }}</dd></div>
+          {% if transaction.failure_reason %}
+            <div class="detail-list__row"><dt>Reason</dt><dd class="text-danger">{{ transaction.failure_reason }}</dd></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="sai-card">
+      <div class="sai-card__head"><div><h2>Ledger entries</h2><p>Immutable debit and credit lines</p></div></div>
+      {% if entries %}
+      <div class="table-scroll">
+        <table class="table-sai">
+          <thead><tr><th>Account</th><th>Direction</th><th>Posted</th><th class="text-end">Amount</th><th class="text-end">Balance after</th></tr></thead>
+          <tbody>
+            {% for entry in entries %}
+            <tr>
+              <td class="mono">{{ entry.account.masked_number }}</td>
+              <td>
+                {% if entry.direction == 'DEBIT' %}
+                  <span class="badge-status is-danger">Debit</span>
+                {% else %}
+                  <span class="badge-status is-success">Credit</span>
+                {% endif %}
+              </td>
+              <td class="tiny muted">{{ entry.created_at|date:"d M, H:i:s" }}</td>
+              <td class="text-end amount {% if entry.direction == 'CREDIT' %}is-credit{% else %}is-debit{% endif %}">
+                {{ entry.amount|inr }}
+              </td>
+              <td class="text-end mono tiny">{{ entry.balance_after|inr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty-state py-4">
+          <div class="empty-state__icon"><i class="bi bi-journal"></i></div>
+          <h3>No ledger entries yet</h3>
+          <p>Entries are created only when the transaction is confirmed and posted.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sai-card mb-3">
+      <div class="sai-card__head"><div><h2>Audit trail</h2><p>Every state transition</p></div></div>
+      <div class="sai-card__body">
+        <div class="timeline">
+          {% for log in audit_logs %}
+            <div class="timeline-item">
+              <strong>{{ log.action|cut:"_"|capfirst }}</strong>
+              <span>{{ log.created_at|date:"d M Y, H:i:s" }}{% if log.actor %} · {{ log.actor.username }}{% endif %}</span>
+            </div>
+          {% empty %}
+            <div class="timeline-item is-muted"><strong>Prepared</strong><span>{{ transaction.created_at|date:"d M Y, H:i:s" }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    {% if risk_signals %}
+    <div class="sai-card">
+      <div class="sai-card__head"><div><h2>Risk signals</h2><p>Explainable fraud scoring</p></div></div>
+      <div class="sai-card__body">
+        {% for signal in risk_signals %}
+          <div class="source-card">
+            <div class="source-card__head">
+              <strong>{{ signal.code|cut:"_"|capfirst }}</strong>
+              <span class="source-score">+{{ signal.weight }}</span>
+            </div>
+            <p>{{ signal.message }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
