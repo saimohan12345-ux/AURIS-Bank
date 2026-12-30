@@ -1,20 +1,31 @@
 {% extends 'users/user_base.html' %}
 {% load ui %}
 {% block title %}Transactions · AURIS Bank{% endblock %}
-{% block page_title %}Transaction history{% endblock %}
-{% block page_subtitle %}Debits, credits and pending authorizations{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+{% block page_subtitle %}Search and filter all money movement{% endblock %}
+
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'user_homepage' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Home</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'user_homepage' %}">Home</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Transactions</span>
+  </nav>
+</div>
+{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <div>
-    <span class="eyebrow">Ledger activity</span>
-    <h1>All transactions</h1>
-    <p>{{ account.masked_number }} · ledger balance {{ account.balance|inr }}</p>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div class="ux-tabs" role="tablist" aria-label="Statement views">
+    <a href="{% url 'account_statement' %}" class="ux-tab" role="tab" aria-selected="false">
+      <i class="bi bi-journal-text" aria-hidden="true"></i> Statement
+    </a>
+    <a href="{% url 'transaction_history' %}" class="ux-tab is-active" role="tab" aria-selected="true">
+      <i class="bi bi-clock-history" aria-hidden="true"></i> Transactions
+    </a>
   </div>
-  <div class="page-head__actions">
-    <a href="{% url 'account_statement' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-journal-text me-1"></i>Statement</a>
-    <a href="{% url 'manual_transfer' %}" class="btn btn-sai btn-sm"><i class="bi bi-send me-1"></i>New transfer</a>
-  </div>
+  <a href="{% url 'manual_transfer' %}" class="btn btn-sai btn-sm"><i class="bi bi-send me-1" aria-hidden="true"></i>Send Money</a>
 </div>
 
 <div class="sai-card">
@@ -90,9 +101,17 @@
 
   {% else %}
   <div class="empty-state">
-    <div class="empty-state__icon"><i class="bi bi-inbox"></i></div>
-    <h3>Nothing here yet</h3>
-    <p>{% if query or current_status %}No transactions match those filters.{% else %}Once you send or receive money, it will appear here with its ledger receipt.{% endif %}</p>
+    <div class="empty-state__icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
+    <h3>No transactions yet</h3>
+    <p>{% if query or current_status %}No transactions match those filters.{% else %}Add money or send a payment to get started.{% endif %}</p>
+    <div class="d-flex gap-2 justify-content-center flex-wrap mt-3">
+      {% if query or current_status %}
+        <a href="{% url 'transaction_history' %}" class="btn btn-sai-soft">Clear filters</a>
+      {% else %}
+        <a href="{% url 'user_homepage' %}" class="btn btn-sai">Go to Home &amp; Add Money</a>
+        <a href="{% url 'manual_transfer' %}" class="btn btn-sai-soft">Send Money</a>
+      {% endif %}
+    </div>
   </div>
   {% endif %}
 </div>

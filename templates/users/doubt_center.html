@@ -1,15 +1,26 @@
 {% extends 'users/user_base.html' %}
 {% load static ui %}
-{% block title %}{{ ui_strings.ask_heading }} · AURIS Bank{% endblock %}
-{% block page_title %}{{ ui_strings.ask_heading }}{% endblock %}
-{% block page_subtitle %}{{ ui_strings.ask_subtitle }}{% endblock %}
+{% block title %}Help Centre · AURIS Bank{% endblock %}
+{% block page_title %}Help Centre{% endblock %}
+{% block page_subtitle %}Ask a question and get cited answers{% endblock %}
+
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'user_homepage' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Home</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'user_homepage' %}">Home</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Help Centre</span>
+  </nav>
+</div>
+{% endblock %}
 
 {% block topbar_actions %}
   <div class="dropdown">
     <button class="btn btn-sai-soft btn-sm dropdown-toggle" type="button"
             id="doubtLangDropdown" data-bs-toggle="dropdown" aria-expanded="false"
-            aria-label="Change assistant language">
-      <i class="bi bi-translate"></i> {{ current_bcp47 }}
+            aria-label="Change language">
+      <i class="bi bi-translate" aria-hidden="true"></i> {{ current_bcp47 }}
     </button>
     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="doubtLangDropdown">
       {% for language in languages %}
@@ -23,7 +34,7 @@
     </ul>
   </div>
   <button class="btn btn-sai-soft btn-sm d-none d-md-inline-flex" type="button" id="doubtSpeak">
-    <i class="bi bi-volume-up"></i> {{ ui_strings.speak_on }}
+    <i class="bi bi-volume-up" aria-hidden="true"></i> {{ ui_strings.speak_on }}
   </button>
 {% endblock %}
 
@@ -39,43 +50,70 @@
      data-server-stt="{% if server_stt_available %}true{% else %}false{% endif %}"
      data-server-tts="{% if server_tts_available %}true{% else %}false{% endif %}"
      data-ui="{{ ui_strings|escapejs }}">
-  <div class="page-head">
-    <div>
-      <span class="eyebrow">RAG assistant</span>
-      <h1>{{ ui_strings.ask_heading }}</h1>
-      <p>{{ knowledge.documents }} approved document{{ knowledge.documents|pluralize }} · {{ knowledge.chunks }} indexed passage{{ knowledge.chunks|pluralize }}. Answers cite their source.</p>
-    </div>
-    <div class="page-head__actions">
-      <a href="{% url 'voice_banking' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-mic me-1"></i>{{ ui_strings.speak_instead }}</a>
-      <a href="{% url 'loan_portal' %}" class="btn btn-sai btn-sm"><i class="bi bi-cash-coin me-1"></i>Loan portal</a>
-    </div>
-  </div>
 
+  <!-- Search-First Box AT TOP + Popular Questions as Chips -->
+  <section class="ux-help-search-card mb-3" aria-label="Search or ask a banking question">
+    <form id="doubtForm" class="d-flex gap-2 align-items-center" data-no-loading="true">
+      <button class="btn-icon" type="button" id="doubtMic" title="{{ ui_strings.ask_by_voice }}" aria-label="{{ ui_strings.ask_by_voice }}">
+        <i class="bi bi-mic" aria-hidden="true"></i>
+      </button>
+      <label class="visually-hidden" for="doubtInput">{{ ui_strings.ask_label }}</label>
+      <input class="form-control" id="doubtInput" maxlength="500" data-autofocus="1"
+             placeholder="{{ ui_strings.ask_placeholder }}" autocomplete="off">
+      <button class="btn btn-sai px-3" type="submit" id="doubtSend" aria-label="Ask question">
+        <i class="bi bi-search d-sm-none" aria-hidden="true"></i>
+        <span class="d-none d-sm-inline">Ask</span>
+      </button>
+    </form>
+
+    <div class="d-flex flex-wrap gap-2 mt-3" aria-label="Popular questions">
+      {% for question in suggested_questions %}
+        <button type="button" class="btn btn-sm btn-sai-soft" data-question="{{ question }}">
+          {{ question }}
+        </button>
+      {% endfor %}
+    </div>
+
+    <div class="mt-2 d-none" id="doubtOptionsWrap">
+      <div class="d-flex flex-wrap gap-2" id="doubtOptions"></div>
+    </div>
+
+    <div class="mt-2 d-none" id="doubtOtpPanel">
+      <form id="doubtOtpForm" class="d-flex gap-2 align-items-center flex-wrap" data-no-loading="true">
+        <label class="visually-hidden" for="doubtOtp">{{ ui_strings.otp_label }}</label>
+        <input class="form-control otp-input" id="doubtOtp" type="password" inputmode="numeric"
+               maxlength="6" autocomplete="one-time-code" placeholder="••••••"
+               style="max-width: 180px;" aria-label="{{ ui_strings.otp_label }}">
+        <button class="btn btn-sai" type="submit" id="doubtOtpSubmit">{{ ui_strings.otp_confirm }}</button>
+      </form>
+      <div class="form-text mt-1" id="doubtOtpNote">{{ ui_strings.confirm_dispute_sub }}</div>
+    </div>
+
+    <div class="form-text mt-2" id="doubtStatus" role="status" aria-live="polite">
+      {{ knowledge.documents }} approved document{{ knowledge.documents|pluralize }} · Answers always show source citations.
+    </div>
+  </section>
+
+  <!-- Answers with visible source citations directly below search -->
   <div class="row g-3">
     <div class="col-lg-8">
-      <div class="sai-card d-flex flex-column" style="min-height: 560px;">
+      <div class="sai-card">
         <div class="sai-card__head">
-          <div class="d-flex align-items-center gap-2">
-            <span class="icon-ring"><i class="bi bi-stars"></i></span>
-            <div>
-              <h2>{{ ui_strings.policy_assistant }}</h2>
-              <p>{{ ui_strings.retrieval_first }}</p>
-            </div>
+          <div>
+            <h2>Answers</h2>
+            <p>Grounded in approved bank policies</p>
           </div>
-          <span class="badge-pill"><i class="bi bi-patch-check"></i> Grounded</span>
+          <span class="badge-pill"><i class="bi bi-patch-check" aria-hidden="true"></i> Cited Sources</span>
         </div>
-
-        <div class="sai-card__body flex-grow-1">
-          <div class="chat-stream" id="doubtChat" style="max-height: 480px;">
+        <div class="sai-card__body">
+          <div class="chat-stream" id="doubtChat" style="max-height: 460px;">
             {% for conversation in conversations %}
               <div class="chat-bubble is-user">
-                <div class="chat-bubble__avatar"><i class="bi bi-person"></i></div>
-                <div class="chat-bubble__body">{{ conversation.question }}
-                  <div class="chat-bubble__time">{{ conversation.created_at|date:"d M, H:i" }}</div>
-                </div>
+                <div class="chat-bubble__avatar"><i class="bi bi-person" aria-hidden="true"></i></div>
+                <div class="chat-bubble__body">{{ conversation.question }}<div class="chat-bubble__time">{{ conversation.created_at|date:"d M, H:i" }}</div></div>
               </div>
               <div class="chat-bubble is-assistant">
-                <div class="chat-bubble__avatar"><i class="bi bi-stars"></i></div>
+                <div class="chat-bubble__avatar"><i class="bi bi-stars" aria-hidden="true"></i></div>
                 <div class="chat-bubble__body">
                   {{ conversation.answer }}
                   {% if conversation.sources.all %}
@@ -91,46 +129,10 @@
               </div>
             {% empty %}
               <div class="chat-bubble is-assistant">
-                <div class="chat-bubble__avatar"><i class="bi bi-stars"></i></div>
-                <div class="chat-bubble__body">
-                  {{ greeting }}
-                  <div class="chat-bubble__time">Ready</div>
-                </div>
+                <div class="chat-bubble__avatar"><i class="bi bi-stars" aria-hidden="true"></i></div>
+                <div class="chat-bubble__body">{{ greeting }}<div class="chat-bubble__time">Ready</div></div>
               </div>
             {% endfor %}
-          </div>
-        </div>
-
-        <div class="p-3 border-top">
-          <form id="doubtForm" class="d-flex gap-2 align-items-center">
-            <button class="btn-icon" type="button" id="doubtMic" title="{{ ui_strings.ask_by_voice }}" aria-label="{{ ui_strings.ask_by_voice }}">
-              <i class="bi bi-mic"></i>
-            </button>
-            <label class="visually-hidden" for="doubtInput">{{ ui_strings.ask_label }}</label>
-            <input class="form-control" id="doubtInput" maxlength="500"
-                   placeholder="{{ ui_strings.ask_placeholder }}" autocomplete="off">
-            <button class="voice-send" type="submit" id="doubtSend" aria-label="Send question">
-              <i class="bi bi-arrow-up"></i>
-            </button>
-          </form>
-
-          <div class="mt-2 d-none" id="doubtOptionsWrap">
-            <div class="d-flex flex-wrap gap-2" id="doubtOptions"></div>
-          </div>
-
-          <div class="mt-2 d-none" id="doubtOtpPanel">
-            <form id="doubtOtpForm" class="d-flex gap-2 align-items-center">
-              <label class="visually-hidden" for="doubtOtp">{{ ui_strings.otp_label }}</label>
-              <input class="form-control otp-input" id="doubtOtp" type="password" inputmode="numeric"
-                     maxlength="6" autocomplete="one-time-code" placeholder="******"
-                     aria-label="{{ ui_strings.otp_label }}">
-              <button class="btn btn-sai" type="submit" id="doubtOtpSubmit">{{ ui_strings.otp_confirm }}</button>
-            </form>
-            <div class="form-text mt-1" id="doubtOtpNote">{{ ui_strings.confirm_dispute_sub }}</div>
-          </div>
-
-          <div class="form-text mt-2" id="doubtStatus" role="status" aria-live="polite">
-            {{ ui_strings.answers_disclaimer }}
           </div>
         </div>
       </div>
@@ -139,41 +141,26 @@
     <div class="col-lg-4">
       <div class="sai-card mb-3">
         <div class="sai-card__head">
-          <div><h2>{{ ui_strings.dispute_heading }}</h2><p>{{ ui_strings.dispute_hint }}</p></div>
-          <i class="bi bi-shield-exclamation" style="color: var(--emerald-600);"></i>
+          <div><h2>Report a problem</h2><p>Quick dispute shortcuts</p></div>
         </div>
         <div class="sai-card__body d-grid gap-2">
-          <button type="button" class="text-start btn btn-sm btn-sai-soft"
-                  data-question="{{ ui_strings.dispute_fraud_example }}">
-            <i class="bi bi-arrow-right-short me-1"></i>{{ ui_strings.dispute_fraud_example }}
+          <button type="button" class="text-start btn btn-sm btn-sai-soft" data-question="{{ ui_strings.dispute_fraud_example }}">
+            {{ ui_strings.dispute_fraud_example }}
           </button>
-          <button type="button" class="text-start btn btn-sm btn-sai-soft"
-                  data-question="{{ ui_strings.dispute_mistake_example }}">
-            <i class="bi bi-arrow-right-short me-1"></i>{{ ui_strings.dispute_mistake_example }}
+          <button type="button" class="text-start btn btn-sm btn-sai-soft" data-question="{{ ui_strings.dispute_mistake_example }}">
+            {{ ui_strings.dispute_mistake_example }}
           </button>
-          <button type="button" class="text-start btn btn-sm btn-sai-soft"
-                  data-question="{{ ui_strings.dispute_duplicate_example }}">
-            <i class="bi bi-arrow-right-short me-1"></i>{{ ui_strings.dispute_duplicate_example }}
+          <button type="button" class="text-start btn btn-sm btn-sai-soft" data-question="{{ ui_strings.dispute_duplicate_example }}">
+            {{ ui_strings.dispute_duplicate_example }}
           </button>
           <a href="{% url 'dispute_list' %}" class="btn btn-sm btn-sai-soft">
-            <i class="bi bi-clock-history me-1"></i>{{ ui_strings.dispute_list }}
+            <i class="bi bi-clock-history me-1" aria-hidden="true"></i>View my disputes
           </a>
         </div>
       </div>
 
-      <div class="sai-card mb-3">
-        <div class="sai-card__head"><div><h2>{{ ui_strings.suggested_questions }}</h2><p>{{ ui_strings.tap_to_ask }}</p></div></div>
-        <div class="sai-card__body d-grid gap-2">
-          {% for question in suggested_questions %}
-            <button type="button" class="text-start btn btn-sm btn-sai-soft" data-question="{{ question }}">
-              <i class="bi bi-arrow-right-short me-1"></i>{{ question }}
-            </button>
-          {% endfor %}
-        </div>
-      </div>
-
       <div class="sai-card">
-        <div class="sai-card__head"><div><h2>{{ ui_strings.knowledge_base }}</h2><p>{{ ui_strings.approved_sources }}</p></div></div>
+        <div class="sai-card__head"><div><h2>Sources Used</h2><p>Approved documents</p></div></div>
         <div class="sai-card__body">
           {% for document in documents %}
             <div class="source-card">
@@ -184,7 +171,7 @@
               <p>{{ document.source|default:"AURIS approved document" }}</p>
             </div>
           {% empty %}
-            <p class="tiny muted mb-0">No knowledge documents are active. Ask an administrator to ingest the knowledge base.</p>
+            <p class="tiny muted mb-0">No knowledge documents active.</p>
           {% endfor %}
         </div>
       </div>

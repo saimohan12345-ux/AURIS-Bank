@@ -4,6 +4,19 @@
 {% block page_title %}Transaction detail{% endblock %}
 {% block page_subtitle %}{{ transaction.reference }}{% endblock %}
 
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'transaction_history' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Transactions</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'user_homepage' %}">Home</a>
+    <span class="sep">/</span>
+    <a href="{% url 'transaction_history' %}">Transactions</a>
+    <span class="sep">/</span>
+    <span class="mono" aria-current="page">{{ transaction.reference }}</span>
+  </nav>
+</div>
+{% endblock %}
+
 {% block content %}
 <div class="page-head">
   <div>

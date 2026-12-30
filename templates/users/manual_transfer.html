@@ -1,27 +1,37 @@
 {% extends 'users/user_base.html' %}
 {% load ui %}
-{% block title %}Fund transfer · AURIS Bank{% endblock %}
-{% block page_title %}Fund transfer{% endblock %}
-{% block page_subtitle %}Validated, confirmed and posted exactly once{% endblock %}
+{% block title %}Send Money · AURIS Bank{% endblock %}
+{% block page_title %}Send Money{% endblock %}
+{% block page_subtitle %}Choose a payee, enter amount, and confirm{% endblock %}
+
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'user_homepage' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Home</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'user_homepage' %}">Home</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Send Money</span>
+  </nav>
+</div>
+{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <div>
-    <span class="eyebrow">Manual banking</span>
-    <h1>Send money</h1>
-    <p>Transfers only work between simulated AURIS accounts. All values are re-validated on the server.</p>
-  </div>
-  <div class="page-head__actions">
-    <a href="{% url 'add_beneficiary' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-person-plus me-1"></i>Add beneficiary</a>
-    <a href="{% url 'transaction_history' %}" class="btn btn-sai-soft btn-sm"><i class="bi bi-clock-history me-1"></i>History</a>
-  </div>
+<div class="stepper" role="list" aria-label="Transfer progress">
+  <span class="step is-active" role="listitem"><span class="step__num">1</span> Details</span>
+  <span class="step-divider"></span>
+  <span class="step" role="listitem"><span class="step__num">2</span> Confirm &amp; PIN/OTP</span>
+  <span class="step-divider"></span>
+  <span class="step" role="listitem"><span class="step__num">3</span> Done</span>
 </div>
 
 <div class="row g-3">
   <div class="col-lg-7">
     <div class="sai-card">
       <div class="sai-card__head">
-        <div><h2>Transfer details</h2><p>Confirmed with your MPIN (or Gmail OTP if no MPIN is set)</p></div>
+        <div>
+          <h2>Who are you paying?</h2>
+          <p>Available: <strong class="mono-amount">{{ available_balance|inr }}</strong></p>
+        </div>
         <span class="security-badge"><i class="bi bi-shield-lock" aria-hidden="true"></i> MPIN / OTP Protected</span>
       </div>
       <div class="sai-card__body">
@@ -29,53 +39,69 @@
           {% csrf_token %}
           {{ form.idempotency_token }}
 
+          <!-- One-tap payee chips + Add payee shortcut -->
           <div class="mb-3">
-            <label class="form-label" for="{{ form.beneficiary.id_for_label }}">Beneficiary</label>
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+              <label class="form-label mb-0" for="{{ form.beneficiary.id_for_label }}">Send to</label>
+              <a href="{% url 'add_beneficiary' %}" class="btn btn-sai-soft btn-sm">
+                <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Add payee
+              </a>
+            </div>
+            {% if beneficiaries %}
+              <div class="ux-payee-chips mb-2" data-payee-chips="#{{ form.beneficiary.id_for_label }}" aria-label="Quick select payee"></div>
+            {% endif %}
             {{ form.beneficiary }}
             {% if not beneficiaries %}
               <div class="note is-warning mt-2">
-                You have no beneficiaries yet. <a href="{% url 'add_beneficiary' %}">Add a payee first</a>.
+                No payees saved yet. <a href="{% url 'add_beneficiary' %}" class="fw-bold">Add a payee first →</a>
               </div>
             {% endif %}
-            {% for error in form.beneficiary.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+            {% for error in form.beneficiary.errors %}
+              <div class="field-error" role="alert"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error }}</div>
+            {% endfor %}
           </div>
 
           <div class="mb-3">
-            <label class="form-label" for="{{ form.amount.id_for_label }}">Amount</label>
-            <div class="input-group">
+            <label class="form-label" for="{{ form.amount.id_for_label }}">Amount (₹)</label>
+            <div class="input-group input-group-lg">
               <span class="input-group-text">₹</span>
               {{ form.amount }}
-              <span class="input-group-text" style="border-radius:0 12px 12px 0;">INR</span>
             </div>
-            <div class="d-flex justify-content-between mt-1">
-              <span class="form-text">Transfer limit: <strong>{{ per_transaction_limit|inr }}</strong> <span class="tiny muted">(amounts above this require 2 OTPs)</span></span>
-              <span class="form-text">Available {{ available_balance|inr }}</span>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+              <button type="button" class="btn btn-sai-soft btn-sm" data-fill-amount="500">₹500</button>
+              <button type="button" class="btn btn-sai-soft btn-sm" data-fill-amount="1000">₹1,000</button>
+              <button type="button" class="btn btn-sai-soft btn-sm" data-fill-amount="2000">₹2,000</button>
+              <button type="button" class="btn btn-sai-soft btn-sm" data-fill-amount="5000">₹5,000</button>
             </div>
-            {% for error in form.amount.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+            <div class="d-flex justify-content-between mt-2 tiny muted flex-wrap gap-1">
+              <span>Limit per transfer: <strong>{{ per_transaction_limit|inr }}</strong></span>
+              <span>Left today: <strong>{{ daily_limit|inr }}</strong></span>
+            </div>
+            {% for error in form.amount.errors %}
+              <div class="field-error" role="alert"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error }}</div>
+            {% endfor %}
           </div>
 
           <div class="mb-3">
-            <label class="form-label" for="{{ form.remarks.id_for_label }}">Remarks <span class="muted fw-normal">(optional)</span></label>
+            <label class="form-label" for="{{ form.remarks.id_for_label }}">Note <span class="muted fw-normal">(optional)</span></label>
             {{ form.remarks }}
-            {% for error in form.remarks.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+            {% for error in form.remarks.errors %}
+              <div class="field-error" role="alert"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error }}</div>
+            {% endfor %}
           </div>
 
           {% if form.non_field_errors %}
-            <div class="alert-sai is-error mb-3">
-              <i class="bi bi-exclamation-octagon"></i>
+            <div class="alert-sai is-error mb-3" role="alert">
+              <i class="bi bi-exclamation-octagon" aria-hidden="true"></i>
               <div>{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>
             </div>
           {% endif %}
 
-          <div class="note mb-3">
-            <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
-            When you have an MPIN configured, you confirm transfers instantly with your <strong>4–6 digit MPIN</strong> (no email wait).
-            Otherwise, transfers use a single-use Gmail OTP (two OTPs above {{ per_transaction_limit|inr }}).
+          <div class="ux-sticky-bar">
+            <button type="submit" class="btn btn-sai w-100" {% if not beneficiaries %}disabled{% endif %} data-loading-text="Preparing…">
+              Continue to confirm <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+            </button>
           </div>
-
-          <button type="submit" class="btn btn-sai w-100" {% if not beneficiaries %}disabled{% endif %} data-loading-text="Validating…">
-            Review &amp; continue <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-          </button>
         </form>
       </div>
     </div>
@@ -83,41 +109,31 @@
 
   <div class="col-lg-5">
     <div class="sai-card mb-3">
-      <div class="sai-card__head"><div><h2>Today at a glance</h2><p>{{ account.masked_number }}</p></div></div>
+      <div class="sai-card__head"><div><h2>Your Account</h2><p>{{ account.masked_number }}</p></div></div>
       <div class="sai-card__body">
         <div class="detail-list">
-          <div class="detail-list__row"><dt>Available balance</dt><dd>{{ available_balance|inr }}</dd></div>
-          <div class="detail-list__row"><dt>Ledger balance</dt><dd>{{ account.balance|inr }}</dd></div>
-          <div class="detail-list__row"><dt>Already transferred today</dt><dd>{{ transferred_today|inr }}</dd></div>
+          <div class="detail-list__row"><dt>Available balance</dt><dd data-balance-value>{{ available_balance|inr }}</dd></div>
+          <div class="detail-list__row"><dt>Sent today</dt><dd>{{ transferred_today|inr }}</dd></div>
           <div class="detail-list__row"><dt>Daily limit</dt><dd>{{ daily_limit|inr }}</dd></div>
-          <div class="detail-list__row"><dt>Per transfer</dt><dd>{{ per_transaction_limit|inr }}</dd></div>
         </div>
-      </div>
-    </div>
-
-    <div class="sai-card">
-      <div class="sai-card__head"><div><h2>What happens next</h2><p>No money moves before step 3</p></div></div>
-      <div class="sai-card__body">
-        <div class="timeline">
-          <div class="timeline-item">
-            <strong>1. Validated</strong>
-            <span>Ownership, beneficiary, limits, balance and risk</span>
-          </div>
-          <div class="timeline-item">
-            <strong>2. Verification code</strong>
-            <span>Single-use code bound to this transfer</span>
-          </div>
-          <div class="timeline-item">
-            <strong>3. Ledger posting</strong>
-            <span>Atomic debit and credit, then notifications</span>
-          </div>
-          <div class="timeline-item is-muted">
-            <strong>4. Receipt</strong>
-            <span>Reference number and updated balance</span>
-          </div>
-        </div>
+        <p class="tiny muted mt-3 mb-0">
+          <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
+          No money moves until you confirm with your MPIN (or Gmail OTP if no PIN is set).
+        </p>
       </div>
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var amt = document.querySelector('#transferForm input[name="amount"]');
+    if (amt) {
+      amt.setAttribute('inputmode', 'decimal');
+      amt.setAttribute('data-autofocus', '1');
+    }
+  })();
+</script>
 {% endblock %}

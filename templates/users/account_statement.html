@@ -1,20 +1,31 @@
 {% extends 'users/user_base.html' %}
 {% load ui %}
 {% block title %}Statement · AURIS Bank{% endblock %}
-{% block page_title %}Account statement{% endblock %}
-{% block page_subtitle %}Posted ledger entries for {{ account.masked_number }}{% endblock %}
+{% block page_title %}Statement{% endblock %}
+{% block page_subtitle %}Your account passbook and history{% endblock %}
+
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'user_homepage' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Home</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'user_homepage' %}">Home</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Statement</span>
+  </nav>
+</div>
+{% endblock %}
 
 {% block content %}
-<div class="page-head no-print">
-  <div>
-    <span class="eyebrow">Statement</span>
-    <h1>Ledger statement</h1>
-    <p>{{ account.get_account_type_display }} · {{ account.masked_number }} · {{ account.currency }}</p>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 no-print">
+  <div class="ux-tabs" role="tablist" aria-label="Statement views">
+    <a href="{% url 'account_statement' %}" class="ux-tab is-active" role="tab" aria-selected="true">
+      <i class="bi bi-journal-text" aria-hidden="true"></i> Statement
+    </a>
+    <a href="{% url 'transaction_history' %}" class="ux-tab" role="tab" aria-selected="false">
+      <i class="bi bi-clock-history" aria-hidden="true"></i> Transactions
+    </a>
   </div>
-  <div class="page-head__actions">
-    <button class="btn btn-sai-soft btn-sm" type="button" data-print><i class="bi bi-printer me-1"></i>Print</button>
-    <a href="{% url 'transaction_history' %}" class="btn btn-sai btn-sm"><i class="bi bi-clock-history me-1"></i>History</a>
-  </div>
+  <button class="btn btn-sai-soft btn-sm" type="button" data-print><i class="bi bi-printer me-1" aria-hidden="true"></i>Print</button>
 </div>
 
 <div class="sai-card mb-3 no-print">
