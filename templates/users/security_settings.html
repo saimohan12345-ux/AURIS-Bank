@@ -4,6 +4,17 @@
 {% block page_title %}Security{% endblock %}
 {% block page_subtitle %}Login history, alerts and account protection{% endblock %}
 
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'user_homepage' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Home</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'user_homepage' %}">Home</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Security &amp; MPIN</span>
+  </nav>
+</div>
+{% endblock %}
+
 {% block content %}
 <div class="page-head">
   <div>
@@ -157,9 +168,9 @@
           Your current bank transfer limit is <strong class="text-success fs-5">{{ account.per_transaction_limit|inr }}</strong>.
         </p>
         <ul class="tiny muted mb-0 ps-3">
-          <li><strong>Transfers up to {{ account.per_transaction_limit|inr }}:</strong> Standard basic transfer (1 OTP required).</li>
-          <li><strong>Transfers exceeding {{ account.per_transaction_limit|inr }}:</strong> Huge transaction (<strong>Two-Step Verification with 2 OTPs</strong> required, sent to your Gmail).</li>
-          <li>You can also adjust this limit anytime via voice by saying: <em>“₹500 is my limit”</em>.</li>
+          <li><strong>With MPIN set:</strong> You confirm transfers instantly using your 4–6 digit MPIN.</li>
+          <li><strong>Without MPIN set:</strong> Transfers up to {{ account.per_transaction_limit|inr }} need 1 Gmail OTP; larger amounts need 2 Gmail OTPs.</li>
+          <li>You can also update your limit via voice: <em>“₹500 is my limit”</em>.</li>
         </ul>
       </div>
       <div class="col-md-5">

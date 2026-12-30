@@ -4,6 +4,19 @@
 {% block page_title %}Loan application{% endblock %}
 {% block page_subtitle %}{{ product.name }} · indicative assessment only{% endblock %}
 
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'loan_portal' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Loans</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'user_homepage' %}">Home</a>
+    <span class="sep">/</span>
+    <a href="{% url 'loan_portal' %}">Loans</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Apply</span>
+  </nav>
+</div>
+{% endblock %}
+
 {% block content %}
 <div class="page-head">
   <div>
@@ -97,9 +110,11 @@
             by an authorised officer and recorded in your loan portal.
           </div>
 
-          <button class="btn btn-sai w-100" type="submit">
-            Submit application <i class="bi bi-arrow-right ms-1"></i>
-          </button>
+          <div class="ux-sticky-bar">
+            <button class="btn btn-sai w-100" type="submit" data-loading-text="Submitting…">
+              Submit application <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+            </button>
+          </div>
         </form>
       </div>
     </div>

@@ -4,6 +4,17 @@
 {% block page_title %}Disputes{% endblock %}
 {% block page_subtitle %}Fraud and mistake reports you have raised{% endblock %}
 
+{% block back_bar %}
+<div class="ux-back-bar">
+  <a href="{% url 'user_homepage' %}" class="ux-back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Home</a>
+  <nav class="ux-crumbs" aria-label="Breadcrumb">
+    <a href="{% url 'user_homepage' %}">Home</a>
+    <span class="sep">/</span>
+    <span aria-current="page">Disputes</span>
+  </nav>
+</div>
+{% endblock %}
+
 {% block content %}
 <div class="page-head">
   <div>
@@ -52,9 +63,13 @@
   </div>
   {% else %}
   <div class="empty-state">
-    <div class="empty-state__icon"><i class="bi bi-shield-check"></i></div>
-    <h3>No disputes</h3>
-    <p>You have not reported any transaction. If a credit you do not recognise arrives, ask the assistant in the chat and it will guide you.</p>
+    <div class="empty-state__icon"><i class="bi bi-shield-check" aria-hidden="true"></i></div>
+    <h3>No disputes yet</h3>
+    <p>Everything looks good! If a payment looks wrong, ask Help Centre or Voice Assistant to report it.</p>
+    <div class="d-flex gap-2 justify-content-center flex-wrap mt-3">
+      <a href="{% url 'doubt_center' %}" class="btn btn-sai">Report via Help Centre</a>
+      <a href="{% url 'voice_banking' %}" class="btn btn-sai-soft">Use Voice</a>
+    </div>
   </div>
   {% endif %}
 </div>
