@@ -491,4 +491,141 @@
       document.body.appendChild(el);
     }
   });
+
+  // ------------------------------------------------------------------
+  // 15. One-tap receiver chips + quick amount chips on Send Money
+  // ------------------------------------------------------------------
+  const payeeChipsWrap = document.querySelector('[data-payee-chips]');
+  if (payeeChipsWrap) {
+    const select = document.querySelector(payeeChipsWrap.dataset.payeeChips);
+    if (select) {
+      const opts = Array.from(select.options).filter((o) => o.value);
+      const syncActive = () => {
+        payeeChipsWrap.querySelectorAll('.ux-payee-chip').forEach((chip) => {
+          const active = chip.dataset.value === select.value;
+          chip.classList.toggle('is-active', active);
+          chip.setAttribute('aria-pressed', String(active));
+        });
+      };
+      opts.slice(0, 6).forEach((opt) => {
+        const label = opt.textContent.trim();
+        const shortName = label.split('—')[0].split('(')[0].trim();
+        const parts = shortName.split(/\s+/).filter(Boolean);
+        const initials = ((parts[0] || '?')[0] + ((parts[1] || '')[0] || '')).toUpperCase();
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ux-payee-chip';
+        btn.dataset.value = opt.value;
+        btn.setAttribute('aria-pressed', 'false');
+        btn.innerHTML = `<span class="ux-payee-chip__init">${initials}</span><span>${shortName}</span>`;
+        btn.addEventListener('click', () => {
+          select.value = opt.value;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          syncActive();
+          const amt = document.querySelector('#transferForm input[name="amount"]');
+          if (amt && !amt.value) amt.focus();
+        });
+        payeeChipsWrap.appendChild(btn);
+      });
+      select.addEventListener('change', syncActive);
+      syncActive();
+    }
+  }
+
+  document.querySelectorAll('[data-fill-amount]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = document.querySelector(btn.dataset.fillTarget || '#transferForm input[name="amount"]');
+      if (!target) return;
+      target.value = btn.dataset.fillAmount;
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+      target.focus();
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // 16. Hash-driven focused tab panels (e.g. Admin Overview/Deposit/Settings)
+  // ------------------------------------------------------------------
+  const tabGroups = document.querySelectorAll('[data-ux-tabs]');
+  tabGroups.forEach((group) => {
+    const buttons = Array.from(group.querySelectorAll('[data-ux-tab]'));
+    const panels = Array.from(document.querySelectorAll(`[data-ux-panel-group="${group.dataset.uxTabs}"]`));
+    const activate = (id, pushHash) => {
+      if (!panels.some((p) => p.dataset.uxPanel === id)) id = panels[0] ? panels[0].dataset.uxPanel : id;
+      buttons.forEach((b) => {
+        const active = b.dataset.uxTab === id;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      panels.forEach((p) => {
+        p.classList.toggle('d-none', p.dataset.uxPanel !== id);
+      });
+      // Also highlight matching sidebar links if present
+      document.querySelectorAll('[data-admin-tab-link]').forEach((link) => {
+        link.classList.toggle('is-active', link.dataset.adminTabLink === id);
+      });
+      if (pushHash && window.history && window.history.replaceState) {
+        const hash = id === 'overview' ? '' : `#${id}`;
+        window.history.replaceState(null, '', window.location.pathname + window.location.search + hash);
+      }
+    };
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => activate(btn.dataset.uxTab, true));
+    });
+    const fromHash = () => {
+      const h = (window.location.hash || '').replace(/^#/, '');
+      if (h && panels.some((p) => p.dataset.uxPanel === h)) activate(h, false);
+      else activate(group.dataset.uxDefault || (panels[0] ? panels[0].dataset.uxPanel : ''), false);
+    };
+    window.addEventListener('hashchange', fromHash);
+    fromHash();
+  });
+
+  // ------------------------------------------------------------------
+  // 17. Auto-select Loan product card -> inline EMI calculator sync
+  // ------------------------------------------------------------------
+  document.querySelectorAll('[data-select-loan]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.dataset.selectLoan;
+      const select = document.getElementById('emiProduct');
+      const applyLink = document.getElementById('emiApplyLink');
+      document.querySelectorAll('.loan-card[data-loan-code]').forEach((card) => {
+        card.classList.toggle('is-selected', card.dataset.loanCode === code);
+      });
+      if (select) {
+        select.value = code;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (applyLink && applyLink.dataset.applyBase) {
+        applyLink.href = `${applyLink.dataset.applyBase}?product=${encodeURIComponent(code)}`;
+        applyLink.innerHTML = `Apply for ${btn.dataset.loanName || 'this loan'} <i class="bi bi-arrow-right ms-1"></i>`;
+      }
+      const calc = document.getElementById('emiCalculatorCard');
+      if (calc) calc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // 18. Sidebar "More" group persistence & auto-open when child active
+  // ------------------------------------------------------------------
+  document.querySelectorAll('[data-more-toggle]').forEach((toggle) => {
+    const target = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!target) return;
+    if (target.querySelector('.side-nav__link.is-active')) {
+      target.classList.remove('d-none');
+      toggle.setAttribute('aria-expanded', 'true');
+    }
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!open));
+      target.classList.toggle('d-none', open);
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // 19. Subtle autofocus helper for [data-autofocus] inputs
+  // ------------------------------------------------------------------
+  const af = document.querySelector('[data-autofocus]');
+  if (af && window.innerWidth >= 768) {
+    try { af.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+  }
 })();
