@@ -231,7 +231,7 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 WHITENOISE_USE_FINDERS = True
-WHITENOISE_MAX_AGE = 86400 if (IS_VERCEL or not DEBUG) else 0
+WHITENOISE_MAX_AGE = 300 if (IS_VERCEL or not DEBUG) else 0
 MEDIA_ROOT = Path('/tmp/media') if IS_VERCEL else (BASE_DIR / 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
