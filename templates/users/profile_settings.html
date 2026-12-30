@@ -79,8 +79,8 @@
           <input type="hidden" name="action" value="save_profile">
           {% include 'includes/_form_fields.html' with form=form %}
           <div class="note mb-3">
-            <i class="bi bi-envelope-check me-1"></i>
-            Gmail OTP is used only for login, password recovery, and setting your Transaction PIN.
+            <i class="bi bi-envelope-check me-1" aria-hidden="true"></i>
+            Gmail OTP verifies account creation, password recovery, and MPIN setup or resets. Everyday logins and transfers use your MPIN.
           </div>
           <button class="btn btn-sai" type="submit">Save changes <i class="bi bi-check2 ms-1"></i></button>
         </form>

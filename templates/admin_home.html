@@ -72,14 +72,14 @@
     <div class="row g-4">
       <!-- Direct Deposit Form -->
       <div class="col-lg-5">
-        <div class="p-3 rounded h-100" style="background: rgba(255,255,255,0.02); border: 1px solid var(--sai-border, rgba(255,255,255,0.08));">
+        <div class="p-3 rounded-3 h-100" style="background: var(--surface-2); border: 1px solid var(--line);">
           <div class="d-flex align-items-center gap-2 mb-3">
-            <span class="icon-ring" style="width:34px; height:34px; background:rgba(16,185,129,0.15); color:#10b981; font-size:0.95rem;">
-              <i class="bi bi-cash-stack"></i>
+            <span class="icon-ring" style="width:36px; height:36px; font-size:0.95rem;">
+              <i class="bi bi-cash-stack" aria-hidden="true"></i>
             </span>
             <div>
               <h3 class="h6 mb-0 fw-bold">Direct Account Deposit</h3>
-              <span class="tiny text-muted">Deposit funds directly into any customer account</span>
+              <span class="tiny muted">Deposit funds directly into any customer account</span>
             </div>
           </div>
 
@@ -89,7 +89,7 @@
 
             <div class="mb-3">
               <label class="form-label tiny text-uppercase fw-bold" for="depositCustomer">Customer Account <span class="text-danger">*</span></label>
-              <select class="form-select bg-dark text-white border-secondary border-opacity-25" id="depositCustomer" name="user_id" required>
+              <select class="form-select" id="depositCustomer" name="user_id" required>
                 <option value="">-- Select Customer Account --</option>
                 {% for customer in all_customers %}
                   <option value="{{ customer.id }}">
@@ -105,20 +105,20 @@
             <div class="mb-3">
               <label class="form-label tiny text-uppercase fw-bold" for="directDepositAmount">Deposit Amount (₹) <span class="text-danger">*</span></label>
               <div class="input-group">
-                <span class="input-group-text bg-transparent border-secondary border-opacity-25 text-muted">₹</span>
-                <input type="number" step="0.01" min="1" max="10000000" class="form-control bg-dark text-white border-secondary border-opacity-25"
+                <span class="input-group-text">₹</span>
+                <input type="number" step="0.01" min="1" max="10000000" class="form-control"
                        id="directDepositAmount" name="amount" placeholder="e.g. 25000" required>
               </div>
             </div>
 
             <div class="mb-3">
               <label class="form-label tiny text-uppercase fw-bold" for="directDepositRemarks">Remarks / Deposit Note</label>
-              <input type="text" class="form-control bg-dark text-white border-secondary border-opacity-25"
+              <input type="text" class="form-control"
                      id="directDepositRemarks" name="remarks" placeholder="e.g. Branch cash deposit / Bank admin credit">
             </div>
 
-            <button type="submit" class="btn btn-sai w-100">
-              <i class="bi bi-check2-circle me-1"></i> Credit &amp; Deposit to Account
+            <button type="submit" class="btn btn-sai w-100" data-loading-text="Crediting…">
+              <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> Credit &amp; Deposit to Account
             </button>
           </form>
         </div>
@@ -126,25 +126,25 @@
 
       <!-- Pending Customer Deposit Requests -->
       <div class="col-lg-7">
-        <div class="p-3 rounded h-100" style="background: rgba(255,255,255,0.02); border: 1px solid var(--sai-border, rgba(255,255,255,0.08));">
-          <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="p-3 rounded-3 h-100" style="background: var(--surface-2); border: 1px solid var(--line);">
+          <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
-              <span class="icon-ring" style="width:34px; height:34px; background:rgba(245,158,11,0.15); color:#f59e0b; font-size:0.95rem;">
-                <i class="bi bi-clock-history"></i>
+              <span class="stat-card__icon is-amber" style="width:36px; height:36px;">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
               </span>
               <div>
                 <h3 class="h6 mb-0 fw-bold">Pending Customer Deposit Requests</h3>
-                <span class="tiny text-muted">Customer submitted requests awaiting bank authorization</span>
+                <span class="tiny muted">Requests awaiting staff authorization</span>
               </div>
             </div>
-            <span class="badge bg-secondary">{{ pending_deposits|length }} pending</span>
+            <span class="badge-pill badge-pill--dark">{{ pending_deposits|length }} pending</span>
           </div>
 
           {% if pending_deposits %}
-            <div class="table-responsive">
-              <table class="table table-hover table-sm align-middle text-white mb-0" style="font-size:0.875rem;">
+            <div class="table-scroll">
+              <table class="table-sai">
                 <thead>
-                  <tr class="text-muted tiny text-uppercase border-secondary border-opacity-25">
+                  <tr>
                     <th>Ref</th>
                     <th>Customer</th>
                     <th>Amount</th>
@@ -154,15 +154,15 @@
                 </thead>
                 <tbody>
                   {% for dep in pending_deposits %}
-                    <tr class="border-secondary border-opacity-25">
-                      <td><span class="mono tiny fw-bold text-info">{{ dep.reference }}</span></td>
+                    <tr>
+                      <td><span class="mono tiny fw-bold">{{ dep.reference }}</span></td>
                       <td>
                         <strong>{{ dep.user.banking_profile.name|default:dep.user.username }}</strong>
-                        <div class="tiny text-muted mono">{{ dep.account.masked_number }}</div>
+                        <div class="tiny muted mono">{{ dep.account.masked_number }}</div>
                       </td>
-                      <td><strong class="text-success">{{ dep.amount|inr }}</strong></td>
+                      <td class="amount is-credit">{{ dep.amount|inr }}</td>
                       <td>
-                        <div class="tiny text-muted">{{ dep.created_at|date:"d M, H:i" }}</div>
+                        <div class="tiny muted">{{ dep.created_at|date:"d M, H:i" }}</div>
                         <div class="tiny text-truncate" style="max-width:130px;" title="{{ dep.remarks }}">{{ dep.remarks|default:"Deposit request" }}</div>
                       </td>
                       <td class="text-end">
@@ -171,17 +171,16 @@
                             {% csrf_token %}
                             <input type="hidden" name="form_type" value="approve_deposit">
                             <input type="hidden" name="request_id" value="{{ dep.id }}">
-                            <button type="submit" class="btn btn-sm btn-success py-1 px-2 tiny" title="Approve & Deposit">
-                              <i class="bi bi-check-lg"></i> Approve
+                            <button type="submit" class="btn btn-sm btn-sai py-1 px-2" title="Approve & Deposit">
+                              <i class="bi bi-check-lg" aria-hidden="true"></i> Approve
                             </button>
                           </form>
-                          <form method="post" action="{% url 'admin_home' %}" class="d-inline">
+                          <form method="post" action="{% url 'admin_home' %}" class="d-inline" data-confirm="Reject deposit request {{ dep.reference }}?">
                             {% csrf_token %}
                             <input type="hidden" name="form_type" value="reject_deposit">
                             <input type="hidden" name="request_id" value="{{ dep.id }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2 tiny" title="Reject Request"
-                                    onclick="return confirm('Are you sure you want to reject deposit request {{ dep.reference }}?');">
-                              <i class="bi bi-x-lg"></i> Reject
+                            <button type="submit" class="btn btn-sm btn-sai-danger py-1 px-2" title="Reject Request">
+                              <i class="bi bi-x-lg" aria-hidden="true"></i> Reject
                             </button>
                           </form>
                         </div>
@@ -192,10 +191,9 @@
               </table>
             </div>
           {% else %}
-            <div class="text-center py-4">
-              <div class="icon-ring mx-auto mb-2 text-muted" style="width:40px; height:40px; background:rgba(255,255,255,0.05);"><i class="bi bi-inbox fs-5"></i></div>
-              <p class="tiny text-muted mb-0">No pending customer deposit requests at this time.</p>
-              <span class="tiny text-muted">When customers request an account deposit from their dashboard, it will appear here for 1-click authorization.</span>
+            <div class="empty-state py-4">
+              <div class="empty-state__icon" style="width:48px; height:48px; font-size:1.2rem;"><i class="bi bi-inbox" aria-hidden="true"></i></div>
+              <p class="tiny muted mb-0">No pending customer deposit requests right now. New requests from the customer dashboard appear here for 1-click authorization.</p>
             </div>
           {% endif %}
         </div>
@@ -203,15 +201,15 @@
     </div>
 
     {% if recent_deposits %}
-      <hr class="border-secondary border-opacity-25 my-4">
+      <hr class="divider my-4">
       <div>
         <h4 class="h6 fw-bold mb-3 d-flex align-items-center gap-2">
-          <i class="bi bi-journal-check text-info"></i> Processed Deposit Requests
+          <i class="bi bi-journal-check" style="color: var(--accent-strong);" aria-hidden="true"></i> Processed Deposit Requests
         </h4>
-        <div class="table-responsive">
-          <table class="table table-sm align-middle text-white mb-0" style="font-size:0.85rem;">
+        <div class="table-scroll">
+          <table class="table-sai">
             <thead>
-              <tr class="text-muted tiny text-uppercase border-secondary border-opacity-25">
+              <tr>
                 <th>Ref</th>
                 <th>Customer</th>
                 <th>Account</th>
@@ -224,21 +222,21 @@
             </thead>
             <tbody>
               {% for req in recent_deposits %}
-                <tr class="border-secondary border-opacity-25">
+                <tr>
                   <td class="mono tiny fw-bold">{{ req.reference }}</td>
                   <td>{{ req.user.banking_profile.name|default:req.user.username }}</td>
                   <td class="mono tiny">{{ req.account.masked_number }}</td>
-                  <td class="fw-bold">{{ req.amount|inr }}</td>
+                  <td class="amount">{{ req.amount|inr }}</td>
                   <td>
                     {% if req.status == 'APPROVED' %}
-                      <span class="badge bg-success">Approved</span>
+                      <span class="badge-status is-success">Approved</span>
                     {% else %}
-                      <span class="badge bg-danger">Rejected</span>
+                      <span class="badge-status is-danger">Rejected</span>
                     {% endif %}
                   </td>
-                  <td class="tiny text-muted">{{ req.processed_at|date:"d M Y, H:i"|default:"-" }}</td>
-                  <td class="tiny text-muted">{{ req.processed_by.username|default:"Admin" }}</td>
-                  <td class="tiny text-muted">{{ req.remarks|default:"-" }}</td>
+                  <td class="tiny muted">{{ req.processed_at|date:"d M Y, H:i"|default:"-" }}</td>
+                  <td class="tiny muted">{{ req.processed_by.username|default:"Admin" }}</td>
+                  <td class="tiny muted">{{ req.remarks|default:"-" }}</td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -269,7 +267,7 @@
             <div class="detail-list__row"><dt>Channel</dt><dd>Gmail / Email OTP only</dd></div>
           </div>
           <div class="note">
-            All login, transfer, dispute, password, and account-reveal OTPs are delivered directly to each customer’s registered email address.
+            Gmail OTP verifies new account registrations, password recovery, and MPIN setup/resets. Everyday logins and transfers use each customer’s MPIN.
           </div>
         {% else %}
           <div class="note is-warning mb-0">
